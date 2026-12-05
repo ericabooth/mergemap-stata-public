@@ -75,9 +75,9 @@ or from a copy of the repository on your machine:{p_end}
 external programs.{p_end}
 
 {pstd}
-The test battery is an ancillary file, so a plain install does not place it.
-{cmd:ssc install mergemap, all} (or {helpb net get:net get mergemap} from GitHub) puts it
-in the current directory if you want to run it.{p_end}
+The test battery is an ancillary file, so a plain install does not download it.
+{cmd:ssc install mergemap, all} (or {helpb net get:net get mergemap} from GitHub) copies it
+into the current directory if you want to run it.{p_end}
 
 {marker syntax}{...}
 {title:Syntax}

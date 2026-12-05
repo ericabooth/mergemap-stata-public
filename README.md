@@ -40,7 +40,7 @@ which mergemap
 help mergemap
 ```
 
-To pull a local copy of the regression battery as well, add `all`: `ssc install mergemap, all` puts the ancillary do-file in the current directory. The repository ships `mergemap.pkg` and `stata.toc`, so the GitHub install picks up every file in one call with no manual `adopath` step, and `net get` pulls the battery from there:
+To download the regression battery as well, add `all`: `ssc install mergemap, all` copies the ancillary do-file into the current directory. The repository includes `mergemap.pkg` and `stata.toc`, so the GitHub install downloads every file in one call with no manual `adopath` step, and `net get` downloads the battery from there:
 
 ```stata
 net get mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/")
