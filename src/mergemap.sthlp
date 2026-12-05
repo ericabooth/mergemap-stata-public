@@ -58,10 +58,12 @@ self-contained HTML page when it does not.{p_end}
 {marker install}{...}
 {title:Installation}
 
-{pstd}
-From GitHub:{p_end}
+{phang2}{cmd:. ssc install mergemap}{p_end}
 
-{phang2}{cmd:. net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace}{p_end}
+{pstd}
+The development version installs from the GitHub repository:{p_end}
+
+{phang2}{cmd:. net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace force}{p_end}
 
 {pstd}
 or from a copy of the repository on your machine:{p_end}
@@ -73,9 +75,9 @@ or from a copy of the repository on your machine:{p_end}
 external programs.{p_end}
 
 {pstd}
-The test battery is an ancillary file, so {helpb net install} does not place it.
-{helpb net get:net get mergemap} puts it in the current directory if you want to run
-it.{p_end}
+The test battery is an ancillary file, so a plain install does not place it.
+{cmd:ssc install mergemap, all} (or {helpb net get:net get mergemap} from GitHub) puts it
+in the current directory if you want to run it.{p_end}
 
 {marker syntax}{...}
 {title:Syntax}

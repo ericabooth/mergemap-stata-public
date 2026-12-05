@@ -408,10 +408,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <p>mergemap reads a series of Stata do-files and reports every merge, append, joinby, cross, frlink and frget in them, along with the keep and drop statements that change the row count around them. It executes nothing unless you ask it to. This page walks through each thing it produces, on a worked example of three small do-files that read Stata's auto data, trim it, join it, and save a summary. Every section shows the Stata code that made it; click a grey panel to unfold the code and its output.</p>
 <p>Install and make the worked example yourself with:</p>
 <div class="mb-4"> <div class="accordion" id="accordionExample"> <div class="accordion-item"> <h2 class="accordion-header"> <button class="accordion-button collapsed text-primary" type="button" data-bs-toggle="collapse" data-bs-target="#collapse" aria-expanded="false" aria-controls="collapse"> <small>Click to view code</small> </button></h2> <div id="collapse" class="accordion-collapse collapse" data-bs-parent="#accordionExample"><div class="accordion-body">
-<pre id="stlog-1" class="stlog"><samp><span class="stinp">. display as text "net install mergemap, from(" _char(34) "https://raw.githubus
-&gt; ercontent.com/ericabooth/mergemap-stata-public/main/" _char(34) ") replace"</span>
-net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergem
-&gt; ap-stata-public/main/") replace
+<pre id="stlog-1" class="stlog"><samp><span class="stinp">. display as text "ssc install mergemap"</span>
+ssc install mergemap
 
 <span class="stinp">. display as text "mergemap demo"</span>
 mergemap demo

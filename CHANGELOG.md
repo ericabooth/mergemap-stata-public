@@ -2,6 +2,15 @@
 
 All notable changes to mergemap. Dates are the day the work landed locally.
 
+## 0.5.6 documentation update — 2026-12-05
+
+### Changed
+
+- README and help: `mergemap` is on SSC, so the install sections now lead
+  with `ssc install mergemap` (and `ssc install mergemap, all` for the test
+  battery). The GitHub `net install` line stays as the development route.
+  The gallery page shows the SSC line too. Code unchanged.
+
 ## 0.5.6 documentation update — 2026-11-26
 
 ### Fixed

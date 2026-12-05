@@ -31,7 +31,7 @@ wputh1 What this page shows
 wput mergemap reads a series of Stata do-files and reports every merge, append, joinby, cross, frlink and frget in them, along with the keep and drop statements that change the row count around them. It executes nothing unless you ask it to. This page walks through each thing it produces, on a worked example of three small do-files that read Stata's auto data, trim it, join it, and save a summary. Every section shows the Stata code that made it; click a grey panel to unfold the code and its output.
 wput Install and make the worked example yourself with:
 button
-display as text "net install mergemap, from(" _char(34) "https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/" _char(34) ") replace"
+display as text "ssc install mergemap"
 display as text "mergemap demo"
 buttonclose
 

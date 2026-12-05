@@ -28,13 +28,19 @@
 `mergemap` is self-contained: the commands and the help file, with no external Stata dependencies, no Python, no LaTeX, and nothing to download at run time.
 
 ```stata
+ssc install mergemap
+```
+
+To install the development version from this repository instead:
+
+```stata
 net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace force
 discard
 which mergemap
 help mergemap
 ```
 
-The package ships `mergemap.pkg` and `stata.toc`, so Stata's installer picks up every file in one call; no manual `adopath` step is needed. To pull a local copy of the regression battery, `net get` the ancillary do-file:
+To pull a local copy of the regression battery as well, add `all`: `ssc install mergemap, all` puts the ancillary do-file in the current directory. The repository ships `mergemap.pkg` and `stata.toc`, so the GitHub install picks up every file in one call with no manual `adopath` step, and `net get` pulls the battery from there:
 
 ```stata
 net get mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/")
