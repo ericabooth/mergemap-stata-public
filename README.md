@@ -335,7 +335,7 @@ On Stata 16, run mode cannot hold the sort seed steady, because `c(sortseed)` ca
 
 ## See also
 
-- [`precombine`](https://www.stata-journal.com/article.html?article=dm0080) (Chatfield): compares datasets *before* you combine them, including whether their value-label code sets agree. It is the pre-flight check, and `mergemap` is the map afterwards. Use both.
+- [`precombine`](https://doi.org/10.1177/1536867X1501500301) (Chatfield): compares datasets *before* you combine them, including whether their value-label code sets agree. It is the pre-flight check, and `mergemap` is the map afterwards. Use both.
 - [`project`](https://ideas.repec.org/c/boc/bocode/s457685.html) (Picard): tracks dependencies and re-runs what changed. `mergemap` reports staleness and leaves rebuilding to it.
 - [`iedropone`](https://github.com/worldbank/ietoolkit) (World Bank DIME): drops observations and errors unless exactly the expected number went.
 - [`flowchart`](https://ideas.repec.org/c/boc/bocode/s458387.html) (Dodd): CONSORT and PRISMA participant-flow diagrams. Different domain, and it needs LaTeX.
