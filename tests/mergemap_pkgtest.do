@@ -415,6 +415,9 @@ capture confirm file d11_td.mmd
 mm_assert `=(_rc == 0)' "the .mmd file exists"
 capture noisily mergemap draw, export(er) saving(d11e) replace
 mm_assert `=(_rc == 0)' "draw writes an erDiagram"
+* a PNG left by an earlier run would make this call fail with r(602)
+capture erase d11.png
+capture erase d11.svg
 capture noisily mergemap draw, export(png) saving(d11)
 mm_assert `=(_rc == 0)' "draw writes PNG (paging itself if too dense)"
 capture noisily mergemap draw nosuchjournal.tsv
