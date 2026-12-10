@@ -22,10 +22,10 @@ d Start with: mergemap demo
 d
 d Requires: Stata version 16
 d
-d Author: Eric Booth
+d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: email eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261205
+d Distribution-Date: 20261210
 f src/mergemap.sthlp
 f src/mergemap.ado
 f src/_mm_append.ado
@@ -75,6 +75,7 @@ f src/_mm_rw.ado
 f src/_mm_save.ado
 f src/_mm_sev.ado
 f src/_mm_sql.ado
+f src/_mm_srng.ado
 f src/_mm_tag.ado
 f src/_mm_use.ado
 f src/_mm_using.ado

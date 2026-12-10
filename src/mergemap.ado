@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see
@@ -60,52 +60,74 @@ program define mergemap, rclass
         exit
     }
     else if `"`sub'"' == "run" {
+        * Stata's sort orders tied rows with a randomizer (see _mm_srng).
+        * Its state is read here, before run mode sorts anything, and the
+        * last action of this branch, on every exit path, sets the
+        * randomizer to the state that the user's pipeline left (or back to
+        * this state, if the run stopped before the pipeline started).
+        * _mm_run brackets the pipeline the same way, so it also stays
+        * transparent when it is called directly.
+        _mm_srng get srs0 srk
+        local srs1 `"`srs0'"'
         local 0 `"`rest'"'
-        syntax [anything(name=files id="do-file list")] [, out(string)      ///
-            FOLDer(string asis) EXamples(integer 0) noCHecks               ///
-            warn(string) stop(string) * ]
-        _mm_expand `"`files'"' `"`folder'"'
-        local files `"`flist'"'
-        if `"`files'"' == "" {
-            _mm_usage
-            exit 198
-        }
-        if `"`out'"' == "" local out "journal.tsv"
-        capture which _mm_run
-        if _rc {
-            di as err "mergemap run needs _mm_run.ado, which is not installed."
-            di as err "    Reinstall the package to get run mode, or use"
-            di as err "    mergemap <do-files>  to scan without executing."
-            exit 601
-        }
-        local runopts ""
-        if `examples' > 0 local runopts `"`runopts' examples(`examples')"'
-        if "`checks'" == "nochecks" local runopts `"`runopts' nochecks"'
-        if `"`warn'"' != "" local runopts `"`runopts' warn(`warn')"'
-        if `"`stop'"' != "" local runopts `"`runopts' stop(`stop')"'
-        if `"`options'"' != "" local runopts `"`runopts' `options'"'
-        local runopts = strtrim(`"`runopts'"')
-        * the call below already opens the option list with ", out()"; a
-        * second comma here made _mm_run's syntax reject every option that
-        * came through this door (examples, warn, stop, nochecks, noreceipt)
-        * the journal is remembered only after the run: _mm_rw scans each
-        * do-file into a tempfile first, and that inner scan sets MM_LASTJ
-        * to its own tempfile, which is gone by the time the run returns.
-        * _mm_run's results are passed up even when the run stops (a
-        * pipeline error, or the stop gate's r(9)), so r(N_stop) can gate.
-        local prevj : copy global MM_LASTJ
-        capture noisily _mm_run `"`files'"', out(`"`out'"') `runopts'
+        capture noisily syntax [anything(name=files id="do-file list")]  ///
+            [, out(string) FOLDer(string asis) EXamples(integer 0)       ///
+            noCHecks warn(string) stop(string) * ]
         local rrc = _rc
-        return add
-        capture confirm file `"`out'"'
-        if !_rc {
-            * absolute, so a cd cannot point a bare draw elsewhere
-            _mm_isabs `"`out'"'
-            local jabs `"`r(path)'"'
-            if !r(abs) local jabs `"`c(pwd)'/`jabs'"'
-            global MM_LASTJ `"`jabs'"'
+        if !`rrc' {
+            capture noisily _mm_expand `"`files'"' `"`folder'"'
+            local rrc = _rc
+            local files `"`flist'"'
         }
-        else global MM_LASTJ `"`prevj'"'
+        if !`rrc' & `"`files'"' == "" {
+            _mm_usage
+            local rrc = 198
+        }
+        if !`rrc' {
+            if `"`out'"' == "" local out "journal.tsv"
+            capture which _mm_run
+            if _rc {
+                di as err "mergemap run needs _mm_run.ado, which is not installed."
+                di as err "    Reinstall the package to get run mode, or use"
+                di as err "    mergemap <do-files>  to scan without executing."
+                local rrc = 601
+            }
+        }
+        if !`rrc' {
+            local runopts ""
+            if `examples' > 0 local runopts `"`runopts' examples(`examples')"'
+            if "`checks'" == "nochecks" local runopts `"`runopts' nochecks"'
+            if `"`warn'"' != "" local runopts `"`runopts' warn(`warn')"'
+            if `"`stop'"' != "" local runopts `"`runopts' stop(`stop')"'
+            if `"`options'"' != "" local runopts `"`runopts' `options'"'
+            local runopts = strtrim(`"`runopts'"')
+            * the call below already opens the option list with ", out()"; a
+            * second comma here made _mm_run's syntax reject every option that
+            * came through this door (examples, warn, stop, nochecks, noreceipt)
+            * the journal is remembered only after the run: _mm_rw scans each
+            * do-file into a tempfile first, and that inner scan sets MM_LASTJ
+            * to its own tempfile, which is gone by the time the run returns.
+            * _mm_run's results are passed up even when the run stops (a
+            * pipeline error, or the stop gate's r(9)), so r(N_stop) can gate.
+            local prevj : copy global MM_LASTJ
+            capture noisily _mm_run `"`files'"', out(`"`out'"') `runopts'
+            local rrc = _rc
+            * _mm_run's last action set the randomizer to the state the
+            * pipeline left; read it before anything else runs (the read
+            * leaves r() alone, so return add still sees _mm_run's results)
+            _mm_srng get srs1 srk
+            return add
+            capture confirm file `"`out'"'
+            if !_rc {
+                * absolute, so a cd cannot point a bare draw elsewhere
+                _mm_isabs `"`out'"'
+                local jabs `"`r(path)'"'
+                if !r(abs) local jabs `"`c(pwd)'/`jabs'"'
+                global MM_LASTJ `"`jabs'"'
+            }
+            else global MM_LASTJ `"`prevj'"'
+        }
+        _mm_srng set `srk' `srs1'
         exit `rrc'
     }
     else if `"`sub'"' == "draw" {

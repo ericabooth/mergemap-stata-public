@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.6  10nov2026  Eric Booth}{...}
+{* *! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -870,15 +870,22 @@ Do not nest {cmd:mergemap run} inside {cmd:webdoc do}. Both take control of how 
 do-file is executed.{p_end}
 
 {phang2}
-On Stata 16, run mode cannot hold the sort seed steady, because {cmd:c(sortseed)}
-came in after that release. The instrumentation's own bookkeeping advances
-Stata's sort RNG, so a later {cmd:sort} or {cmd:collapse} that breaks a tie at
-random can resolve differently than it would in a plain run. The gap shows up below
-display precision, and run mode says so when it starts. Scan mode, the default,
-does not execute anything and is unaffected. On a newer Stata, run mode restores
-the seed and the output is identical to a plain run, which
-the transparency test in the package's GitHub repository
-({cmd:tests/runmode/transparency.do}) checks.{p_end}
+Stata's {cmd:sort} puts tied rows in an order that a randomizer picks, and run
+mode sorts where a plain run does not: the scanner sorts before your do-files
+start, and the receipt sorts after they finish. Run mode reads the randomizer's
+state before it sorts anything, sets that state back just before your first
+command, and as its last step sets the state your last command left. Your
+pipeline, and every {cmd:sort}, {cmd:merge} or {cmd:collapse} you run after
+{cmd:mergemap run}, therefore order tied rows exactly as they would after a
+plain run. Run mode reads and sets the state through {cmd:c(sortrngstate)}
+where Stata has it, and through {cmd:query sortseed} and {cmd:set sortseed}
+otherwise; Stata 16.1 has only the second route, and it gives the same result.
+If a Stata offered neither route, run mode would print a note when it starts,
+because tied rows could then come out in a different order than in a plain run
+and a {cmd:collapse} mean could differ in the last bits. {cmd:mergemap} draws no
+random numbers, so it leaves {cmd:c(rngstate)} alone. Two tests in the
+package's GitHub repository check this: {cmd:tests/runmode/transparency.do}
+and {cmd:tests/runmode/sortstate.do}.{p_end}
 
 {marker results}{...}
 {title:Stored results}

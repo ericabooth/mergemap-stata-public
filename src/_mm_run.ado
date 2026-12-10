@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_run -- instrumented execution for mergemap.
 *!
 *! Called by mergemap as:
@@ -11,15 +11,49 @@
 *! replaced, on the same line, by differently named _mm_* ado-files.  Line
 *! numbers are preserved exactly, prefixes are preserved
 *! (capture noisily merge -> capture noisily _mm_merge), and because the
-*! wrappers live on the adopath a "clear all" in the middle of the pipeline
-*! is harmless: they reload lazily, the state lives in globals, and the
-*! journal is opened-written-closed once per event.
+*! wrappers are ado-files on the adopath a "clear all" in the middle of the
+*! pipeline is harmless: they reload lazily, the run state is kept in
+*! globals, and the journal is opened-written-closed once per event.
 *!
 *! No log is opened anywhere.  Stata caps simultaneous logs at five and
 *! texdoc/webdoc own that stack, so nothing here captures printed output; the
 *! wrappers compute what they need from the data instead.
+*!
+*! Sort state.  Stata's sort orders tied rows with a randomizer, and every
+*! sort that has to order tied rows advances it (see _mm_srng).  Run mode
+*! sorts where a plain run does not: the scanner that _mm_rw calls sorts
+*! before the pipeline, and the receipt sorts after it.  _mm_run therefore
+*! reads the randomizer's state before anything else, _mm_run_x sets that
+*! state back immediately before the pipeline's first do-file and reads the
+*! state again right after the pipeline's last command, and _mm_run sets that
+*! second state back as its last action on every exit path.  The pipeline
+*! starts from the user's state, and the session goes on from the state the
+*! pipeline left, as after a plain run.  Apart from the command that each
+*! wrapper runs for the user, the wrappers do not sort (their diagnostics run
+*! in Mata; see _mm_keys), so the instrumented pipeline moves the randomizer
+*! exactly as the plain pipeline does.
 
 program define _mm_run, rclass
+    version 16
+    * the state before run mode sorts anything; _mm_run_x reads it from the
+    * globals and stores the post-pipeline state in MM_SRNG1
+    _mm_srng get srs0 srk
+    global MM_SRNG0 `"`srs0'"'
+    global MM_SRNGK "`srk'"
+    global MM_SRNG1 ""
+    capture noisily _mm_run_x `macval(0)'
+    local rc = _rc
+    return add
+    * after an error before the pipeline ran, MM_SRNG1 is empty and the
+    * state read above is the one to set back
+    local srs1 : copy global MM_SRNG1
+    if `"`srs1'"' == "" local srs1 `"`srs0'"'
+    capture macro drop MM_SRNG0 MM_SRNGK MM_SRNG1
+    _mm_srng set `srk' `srs1'
+    exit `rc'
+end
+
+program define _mm_run_x, rclass
     version 16
     * only the options run mode acts on: drawing options such as export()
     * or saving() were once accepted here and silently did nothing, so
@@ -57,22 +91,6 @@ program define _mm_run, rclass
         di as err "mergemap run: do-file list required"
         exit 100
     }
-
-    * Stata's sort is not stable: ties are broken from the sort seed, every
-    * sort advances it, and the scanner called below sorts.  Left alone that
-    * would shift how the user's own sorts break ties, and a collapse (mean)
-    * downstream would differ in the low bits from a plain run.  The state is
-    * therefore captured before anything else happens and put back just
-    * before the pipeline executes.  (The wrappers themselves never sort:
-    * their diagnostics run in Mata, see _mm_keys.)
-    * c(sortseed) arrived after Stata 16, so probe for it rather than assume
-    * it is there: on a Stata that predates it there is no sort seed to carry
-    * across, and run mode should go ahead instead of stopping.  Without this
-    * probe the restore below ran as a bare -set sortseed- and failed with
-    * r(198) on Stata 16, which is the version this package claims to support.
-    local runss ""
-    capture local runss = c(sortseed)
-    if _rc local runss ""
 
     * ---------------- fresh run state ----------------
     _mm_rclear
@@ -174,23 +192,29 @@ program define _mm_run, rclass
     * ---------------- run the instrumented copies -------------------------
     di as txt _newline "mergemap run: executing " as res `"`disp'"' as txt   ///
         " with instrumentation" _newline
-    * Say so when the sort seed cannot be held steady.  The wrappers' own
-    * bookkeeping advances Stata's sort RNG, and without c(sortseed) there is
-    * no way to put it back, so a later -collapse- or -sort- that breaks a tie
-    * at random can land differently than it would in a plain run.  The
-    * difference shows up below display precision, but it is a difference, and
-    * a user comparing run-mode output against their own run should know.
-    if `"`runss'"' == "" {
-        di as txt "mergemap run: this Stata has no c(sortseed), so the sort " ///
-            "seed cannot be held"
-        di as txt "               steady.  Where a sort or collapse breaks a " ///
-            "tie at random, results"
-        di as txt "               can differ from a plain run in the last " ///
-            "bits.  Scan mode is"
-        di as txt "               unaffected, and a newer Stata does not " ///
-            "have this limitation." _newline
+    * Say so when _mm_srng found no way to read the sort randomizer's
+    * state.  Stata 16.1 and 19.5 both answer query sortseed (tested), so
+    * this note is a fallback: without a state to set back, the scanner's
+    * sorts above change the order that tied rows take in the pipeline, and
+    * the receipt's sorts below change it for the user's later sorts.
+    if "$MM_SRNGK" == "" {
+        di as txt "mergemap run: this Stata reports the state of sort's " ///
+            "tie-breaking randomizer"
+        di as txt "               through neither c(sortrngstate) nor " ///
+            "query sortseed, so run mode"
+        di as txt "               cannot set that state back.  Where a " ///
+            "sort, merge or collapse"
+        di as txt "               meets tied keys, the pipeline and the " ///
+            "sorts after the run can"
+        di as txt "               order the tied rows differently than a " ///
+            "plain run, and a collapse"
+        di as txt "               (mean) can differ in the last bits.  " ///
+            "Scan mode executes nothing"
+        di as txt "               and is unaffected." _newline
     }
-    if `"`runss'"' != "" capture set sortseed `runss'
+    * the user's state, set back immediately before the pipeline's first
+    * command, so the scanner's sorts above leave no trace in the pipeline
+    _mm_srng set $MM_SRNGK $MM_SRNG0
     local rc = 0
     forvalues i = 1/`top' {
         if `rc' continue
@@ -198,6 +222,11 @@ program define _mm_run, rclass
         capture noisily do `"`exec'"'
         local rc = _rc
     }
+    * the pipeline's last command has run, so read the state it left before
+    * any of the steps below can sort; _mm_run sets this state back at the
+    * end, which undoes the receipt's sorts
+    _mm_srng get srs1 srk1
+    global MM_SRNG1 `"`srs1'"'
 
     * ---------------- collapse repeated loop events -----------------------
     if "`fold'" == "" & `rc' == 0 {

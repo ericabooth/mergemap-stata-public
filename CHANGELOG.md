@@ -2,6 +2,90 @@
 
 All notable changes to mergemap. Dates are the day the work landed locally.
 
+## 0.5.7 (2026-12-10)
+
+### Fixed
+
+- **`mergemap run` leaves Stata's sort randomizer where a plain run leaves
+  it.** Stata's `sort` puts tied rows in an order that a randomizer picks,
+  and every sort that has to order tied rows advances that randomizer.
+  Run mode sorts where a plain run does not: the scanner sorts before the
+  pipeline, and the receipt sorts after it. Up to 0.5.6, run mode read
+  `c(sortseed)` before the scanner, passed it to `set sortseed` just before
+  the pipeline, and set nothing back after the receipt. On Stata 19.5 the
+  pipeline itself therefore matched a plain run, but the receipt moved the
+  randomizer, so `c(sortrngstate)` after the run differed from its value
+  after a plain run, and the next `sort` on tied keys ordered the rows
+  differently. Stata 16.1 has no `c(sortseed)`, so there run mode set
+  nothing back at all: the scanner's sorts also changed the tie order
+  inside the pipeline, and a dataset saved under `mergemap run` could fail
+  `cf _all` against a plain build while its `datasignature` still matched.
+- Run mode now reads the randomizer's state before it sorts anything, sets
+  that state back immediately before the pipeline's first command, reads
+  the state again right after the pipeline's last command, and sets that
+  state back as the last action of `mergemap run`. It does so on every exit
+  path, including a pipeline error and a `stop()` breach. It uses
+  `c(sortrngstate)` and `set sortrngstate` where Stata has them, and
+  `query sortseed`, `r(sortseed)` and `set sortseed` otherwise. Stata 16.1
+  has only the second route, and tests on 16.1 show that it reproduces the
+  tie order exactly, so on 16.1 run mode now saves the same datasets, and
+  leaves the same sort state, as a plain run.
+- **A do-file that sorts on tied keys after `mergemap run` can order those
+  rows differently than it did under 0.5.6**, because it now orders them as
+  it would after a plain run. On Stata 16.1, datasets that a pipeline saves
+  under `mergemap run` can differ from the 0.5.6 output in the order of
+  tied rows, and a `collapse` mean can differ in the last bits; they now
+  match a plain build.
+- Run mode no longer prints its startup note on Stata 16.1. A reworded note
+  remains for a Stata that offers neither `c(sortrngstate)` nor
+  `query sortseed`, and it now says what can differ: the order of tied rows
+  in the pipeline and in later sorts, and the last bits of a `collapse`
+  mean.
+
+### Changed
+
+- New helper `_mm_srng` reads and sets the sort randomizer's state for
+  `mergemap run`, `_mm_run` and `_mm_ex`. It leaves `r()` as it found it.
+- `_mm_ex` (the `examples()` listing) no longer saves and restores
+  `c(rngstate)`. Nothing in `mergemap` draws random numbers: the source
+  calls no random-number function or command, and on Stata 16.1 and 19.5
+  every subcommand (scan, check, run with `examples()`, receipt, draw in
+  every export format, list, detail, export, sql, demo and clear) left
+  `c(rngstate)` unchanged. `_mm_ex` still reads the sort randomizer's state
+  and sets it back on the way out, now through `_mm_srng`, so the guard
+  works on Stata 16.1 as well.
+- The comments in `_mm_run.ado`, `_mm_ex.ado` and `_mm_keys.ado` now
+  describe what the code does. The old `_mm_keys.ado` comment said that
+  setting `c(sortseed)` back does not undo a sort; on Stata 19.5,
+  `c(sortseed)` returns the current state, and `set sortseed` with that
+  value does reproduce the tie order.
+- The help file and README describe the sort-state handling, the route
+  that Stata 16.1 uses, and the run-mode battery.
+- `mergemap.pkg` lists `_mm_srng.ado`, and its Author line now gives the
+  full signature.
+
+### Tests
+
+- New `tests/runmode/sortstate.do`, with fixtures `fx_ties.do` and
+  `fx_tieserr.do` and helpers `mmsrs.ado` and `mmties.ado`, starts from a
+  session that has already sorted. It builds three pipelines twice from the
+  same randomizer state, once with a plain `do` and once under
+  `mergemap run`: one that sorts, merges m:1 and collapses on tied keys
+  (with `examples(2)`), one that sorts on a tied key and then fails, and
+  one that `stop()` ends with r(9). It compares `c(sortrngstate)` where
+  Stata has it, `r(sortseed)`, the order of tied rows after one more
+  `sort`, `c(rngstate)`, and every saved dataset with `datasignature` and
+  `cf _all`. Against the 0.5.6 code it fails 9 checks on Stata 19.5 and 10
+  on 16.1. Against 0.5.7 it passes every check on both; 16.1 reports the
+  three `c(sortrngstate)` checks as SKIP because 16.1 has no
+  `c(sortrngstate)`.
+- `tests/runmode/runall.do` runs `sortstate.do`. `transparency.do` now
+  applies its bit-level checks on Stata 16.1 too, and they pass there.
+- The run-mode test files put `../../src` first on the adopath
+  (`adopath ++`), so a copy of mergemap installed in PLUS no longer takes
+  the place of the repository's code when the tests run.
+- `mmok` can report a check as SKIP with a stated reason.
+
 ## 0.5.6 documentation update — 2026-12-05
 
 ### Changed

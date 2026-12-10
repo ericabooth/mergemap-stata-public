@@ -18,7 +18,7 @@
 
 clear all
 set more off
-adopath + "../../src"
+adopath ++ "../../src"
 
 global NPASS = 0
 global NFAIL = 0
@@ -128,15 +128,16 @@ local c = (`runrc' == 0 | `runrc' == 9)
 mmok `c' "mergemap run finished (rc 9 = stop threshold breached, by design)"
 
 * ---- 3. compare every saved dataset -------------------------------------
-* Bit-level equality needs c(sortseed): the instrumentation advances Stata's
-* sort RNG, and without that creturn there is no way to put it back, so a
-* tie broken at random can land a last bit apart.  Stata 16 has no
-* c(sortseed), so on that release these three checks report SKIP.
-local noseed = 0
-capture local probe = c(sortseed)
-if _rc local noseed = 1
-if `noseed' display as txt "note: no c(sortseed) here, so the bit-level " ///
-    "comparisons are reported as SKIP"
+* Bit-level equality needs a way to read and set the state of the
+* randomizer that sort uses to order tied rows: run mode's scanner sorts
+* before the pipeline, and run mode sets the user's state back before the
+* pipeline's first command.  mmsrs finds c(sortrngstate) or query sortseed;
+* Stata 16.1 and 19.5 each offer one of them, so these checks are strict on
+* both, and only a Stata that offered neither would report them as SKIP.
+mmsrs get
+local noseed = ("$SRSK" == "")
+if `noseed' display as txt "note: this Stata offers neither c(sortrngstate) " ///
+    "nor query sortseed, so the bit-level comparisons are reported as SKIP"
 
 display as txt _newline "==== transparency comparison ===="
 local j = 0

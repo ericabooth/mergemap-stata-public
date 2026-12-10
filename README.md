@@ -111,7 +111,7 @@ mergemap: merge m:1 county using ../raw/county_key.dta   (01_build.do line 22)
 Coverage is reported as a **share of each side** because the same count means different things at different sizes: 500 unmatched rows reads one way at 2% and another at 40%, and a lookup table that goes mostly unused usually means the key is wrong. The unmatched-keys line separates "500 rows failed to match" from "one key failed to match 500 times".
 
 > [!IMPORTANT]
-> **Run mode does not change your results.** The wrappers call the real commands and pass your options through untouched, and the regression suite proves it: the test pipeline is run plainly, then again under `mergemap run`, and every saved dataset must come out identical on `datasignature`, `cf _all`, the sort flag, and `describe`. That guarantee covers the quiet channels too: the instrumentation saves and restores Stata's random-number and sort-tie-breaking state on every path, so even a `collapse` downstream of a random tie-break gives the same last bit.
+> **Run mode does not change your results.** The wrappers call the real commands and pass your options through untouched, and the regression suite proves it: the test pipeline is run plainly, then again under `mergemap run`, and every saved dataset must come out identical on `datasignature`, `cf _all`, the sort flag, and `describe`. That guarantee covers the quiet channel too. Stata's `sort` puts tied rows in an order that a randomizer picks, and run mode sorts where a plain run does not: the scanner sorts before your do-files start, and the receipt sorts after they finish. Run mode reads the randomizer's state before it sorts anything, sets that state back just before your first command, and as its last step sets the state your last command left. Your pipeline, and every `sort`, `merge` or `collapse` you run after `mergemap run`, therefore order tied rows exactly as they would after a plain run, and `tests/runmode/sortstate.do` checks that on Stata 16.1 and 19.5. `mergemap` draws no random numbers, so it leaves `c(rngstate)` alone.
 
 Use scan when you want the shape of the pipeline. Use run when you want the numbers.
 
@@ -331,7 +331,7 @@ A command behind a `by`, `bys`, `bysort` or `frame name:` prefix (`bysort id: ke
 
 `mergemap run` rewrites your do-files into temporary copies with instrumented command names, keeping your line numbers. It does not alter your files. If a do-file uses `#delimit ;`, the scan is best-effort and says so, and run mode leaves that region uninstrumented. Avoid nesting `mergemap run` inside `webdoc do`, because both take control of how a do-file is executed.
 
-On Stata 16, run mode cannot hold the sort seed steady, because `c(sortseed)` came in after that release. The instrumentation's own bookkeeping advances Stata's sort RNG, so a later `sort` or `collapse` that breaks a tie at random can resolve differently than it would in a plain run. The difference stays below display precision, and run mode prints a note when it starts. Scan mode, the default, executes nothing and is unaffected. On a newer Stata, run mode restores the seed and produces output identical to a plain run, which `tests/runmode/transparency.do` checks on every commit.
+Run mode reads and sets the sort randomizer's state through `c(sortrngstate)` where Stata has it, and through `query sortseed` and `set sortseed` otherwise. Stata 16.1 has only the second route, and it gives the same result there: tied rows come out in the same order as in a plain run. If a Stata offered neither route, run mode would print a note when it starts, because the scanner's and the receipt's sorts would then change the order of tied rows in your pipeline and in your later sorts, and a `collapse` mean could differ in the last bits. Scan mode, the default, executes nothing and is unaffected either way.
 
 ## See also
 
@@ -349,7 +349,7 @@ On Stata 16, run mode cannot hold the sort seed steady, because `c(sortseed)` ca
 | `src/` | the package: `mergemap.ado`, the `_mm_*` helpers, and the help file |
 | `docs/` | the journal's column-by-column schema, with a scan and a run journal as examples |
 | `tests/` | test data, 21 scenarios, a 3-file pipeline, and the regression battery |
-| `tests/runmode/` | the run-mode transparency regression |
+| `tests/runmode/` | the run-mode battery, `runall.do`: the transparency regression, run-mode behaviour, deliberate failures, and the sort-state check |
 | `gallery/` | a tour of every output as one page, `gallery.html`, and the do-files that build it |
 
 Running the tests:
@@ -357,6 +357,13 @@ Running the tests:
 ```stata
 cd tests
 do mergemap_pkgtest.do
+```
+
+The run-mode battery is in the repository only. Run it from its own folder:
+
+```stata
+cd tests/runmode
+do runall.do
 ```
 
 `CHANGELOG.md` records what changed and when.

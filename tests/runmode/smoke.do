@@ -3,7 +3,7 @@
 * Run from tests/runmode/:  /usr/local/bin/stata-mp -b do smoke.do
 clear all
 set more off
-adopath + "../../src"
+adopath ++ "../../src"
 cd ../pipeline
 set sortseed 20260820
 capture noisily _mm_run 00_master.do, out("../runmode/smoke_journal.tsv") examples(2)

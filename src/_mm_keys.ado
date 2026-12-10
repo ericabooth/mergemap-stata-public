@@ -1,16 +1,18 @@
-*! version 0.2.1  09nov2026  Eric Booth
+*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_keys -- duplicate counts, coverage, and top-k unmatched keys for a
 *! join, computed in Mata with a hash table.
 *!
-*! Why Mata and not duplicates/contract/merge.  Stata's sort is not stable:
-*! ties are broken from the sort seed, and every sort advances it.  A
-*! diagnostic sort anywhere -- even inside a scratch frame -- therefore
-*! changes how the USER's later sorts break ties, and a collapse (mean)
-*! downstream then differs in the low bits.  Saving c(sortseed) and setting
-*! it back does not undo this: the state string round-trips unchanged, but
-*! setting it still shifts the next sort (measured directly).  So run mode
-*! must not sort at all.  Mata's hashing does the same work deterministically
-*! and touches nothing.
+*! Why Mata hash tables and not duplicates, contract or merge.  Stata's sort
+*! orders tied rows with a randomizer, and every sort that has to order tied
+*! rows advances it, in a scratch frame too (see _mm_srng).  _mm_pre calls
+*! this program in the middle of the user's pipeline, just before the user's
+*! join runs, so a sort here would change how the user's later sorts order
+*! tied rows, and a collapse (mean) downstream could then differ in the last
+*! bits.  duplicates and an m:1 merge advance the randomizer, and so does
+*! Mata's sort() (all measured on Stata 16.1 and 19.5), so the code below
+*! neither sorts nor calls sort(): asarray() counts the key values with a hash
+*! table, which leaves the randomizer as it found it.  No caller needs to set
+*! the state back after this program.
 *!
 *! Reads the key variables of the data in memory and of frame _mmuk.  Neither
 *! is modified.

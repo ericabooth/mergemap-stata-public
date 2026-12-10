@@ -7,7 +7,7 @@
 
 clear all
 set more off
-adopath + "../../src"
+adopath ++ "../../src"
 global NPASS = 0
 global NFAIL = 0
 

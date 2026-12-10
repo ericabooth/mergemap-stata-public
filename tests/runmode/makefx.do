@@ -44,4 +44,12 @@ sysuse census, clear
 keep state region pop medage
 gen long id = _n
 save fxdata/census.dta, replace
+
+* a four-row lookup on region, for the m:1 merge in fx_ties.do; region
+* keeps the storage type and value label that census.dta gives it
+keep region
+keep in 1/4
+replace region = _n
+gen double rshare = _n / 10
+save fxdata/regions.dta, replace
 display as txt "fixtures built in fxdata/"
