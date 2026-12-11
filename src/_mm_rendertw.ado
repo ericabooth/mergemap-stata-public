@@ -1,14 +1,14 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rendertw : draw a mergemap journal (schema v2) as a native twoway
 *!            boxes-and-arrows diagram
 *!
 *! syntax:  _mm_rendertw using <journal.tsv>, saving(stub)
 *!              [layout(vertical|horizontal) page(none|dofile)
-*!               maxnodes(#) noprovenance replace]
+*!               maxnodes(#) width(#) noprovenance replace]
 *!
 *! Builds ONE twoway call per page: boxes from pci segments, arrows from
-*! pcarrowi, labels from text().  Exports <stub>.png (width 1600) and
-*! <stub>.svg; with page(dofile), one image per do-file, named
+*! pcarrowi, labels from text().  Exports <stub>.png (width(#) pixels
+*! wide, default 1600, 400 to 8000) and <stub>.svg; with page(dofile), one image per do-file, named
 *! <stub>_<dofile>.png / .svg.
 *!
 *! Monochrome (black boxes/arrows, grays for notes); a single accent color
@@ -27,7 +27,8 @@ program define _mm_rendertw, sclass
     version 16
 
     syntax using/, SAVing(string) [LAYout(string) PAGE(string)      ///
-        MAXnodes(integer 12) noPROVenance NAME(string) replace]
+        MAXnodes(integer 12) WIDth(integer 1600) noPROVenance NAME(string) ///
+        replace]
 
     if "`layout'" == "" local layout vertical
     if !inlist("`layout'", "vertical", "horizontal") {
@@ -41,6 +42,10 @@ program define _mm_rendertw, sclass
     }
     if `maxnodes' < 1 {
         di as err "_mm_rendertw: maxnodes() must be a positive integer"
+        exit 198
+    }
+    if `width' < 400 | `width' > 8000 {
+        di as err "_mm_rendertw: width() must be from 400 to 8000 pixels"
         exit 198
     }
 
@@ -870,7 +875,7 @@ program define _mm_rendertw, sclass
             scheme(s1color)                                       ///
             xsize(`xsize') ysize(`ysize') name(_rtw, replace)
 
-        qui graph export `"`savp'.png"', width(1600) replace
+        qui graph export `"`savp'.png"', width(`width') replace
         qui graph export `"`savp'.svg"', replace
         graph drop _rtw
         local q = cond(strpos(`"`savp'"', " "), char(34), "")

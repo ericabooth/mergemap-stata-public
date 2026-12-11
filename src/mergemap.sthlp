@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
+{* *! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -528,6 +528,7 @@ them as {it:N} {cmd:using-only kept}.{p_end}
 {synopt :{opt embed}}HTML as a fragment for someone else's page; see below{p_end}
 {synopt :{opt acc:ent(hex)}}the one colour used for flags and arrowheads{p_end}
 {synopt :{opt page(dofile)}}PNG/SVG as one image per do-file{p_end}
+{synopt :{opt wid:th(#)}}pixel width of the PNG, a whole number from 400 to 8000; default 1600{p_end}
 {synopt :{opt wrap(#)}}label wrap width{p_end}
 {synopt :{opt replace}}overwrite a file named in {opt saving()}; the default {cmd:mergemap_map} images are always overwritten{p_end}
 {synopt :{opt noopen}}write the HTML but do not open the browser{p_end}
@@ -811,6 +812,21 @@ the file as a figure. Vertical layout suits a page and horizontal suits a
 slide. A long pipeline reads better as one image per do-file: ask for that with
 {opt page(dofile)}, and {cmd:draw} does it unasked when one image would be too
 dense to read.{p_end}
+
+{pstd}
+The PNG is 1600 pixels wide unless you ask otherwise. {opt width(#)} sets
+the width, from 400 to 8000 pixels, and the height follows the drawing's
+shape. A long or horizontal map, or a figure for a large-format poster,
+reads better wider:{p_end}
+
+{phang2}{cmd:. mergemap draw, export(png) saving(figures/pipeline) width(2400) replace}{p_end}
+
+{pstd}
+{opt width()} applies to {cmd:export(png)} and to {cmd:export(svg)}, which
+writes the PNG alongside the SVG; the SVG itself is scalable and has no pixel
+width. With any other export, {cmd:draw} prints a note and ignores
+{opt width()}. A value that is not a whole number from 400 to 8000 is an
+error, r(198), whatever the export.{p_end}
 
 {pstd}
 For an HTML report, {cmd:export(html)} writes a self-contained page: no internet,

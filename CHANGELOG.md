@@ -2,6 +2,38 @@
 
 All notable changes to mergemap. Dates are the day the work landed locally.
 
+## 0.5.8 (2026-12-10)
+
+### Added
+
+- **`mergemap draw` takes `width(#)`, the pixel width of the PNG.** Up to
+  0.5.7 every PNG was 1600 pixels wide, which is narrow for a long or
+  horizontal map or a poster figure. `width(#)` takes a whole number from
+  400 to 8000; the height follows the drawing's shape, as before. Without
+  `width()` the PNG is still 1600 pixels wide, so existing output does not
+  change.
+- `width()` applies to `export(png)` and to `export(svg)`, which writes the
+  PNG alongside the SVG, and with `page(dofile)` it applies to every page.
+  With any other export, `draw` prints a note and ignores it, as it already
+  does for `compact`, `nocounts` and `nokeys`. A value that is not a whole
+  number from 400 to 8000 stops `draw` with r(198) before anything is
+  written, whatever the export.
+- `_mm_rendertw` takes the same `width(#)` (default 1600) and checks the
+  same range.
+
+### Tests
+
+- New battery block 23 reads each PNG's width from its own header and
+  checks 1600 pixels without `width()`, 2400 with `width(2400)`, 400 with
+  the abbreviation `wid(400)`, the PNG that `export(svg)` writes, every page
+  under `page(dofile)`, r(198) for six bad values and for a bad value with
+  `export(html)`, and the note with `export(mermaid)`. The battery passes
+  227 of 227 checks on Stata 16.1 and 19.5.
+
+### Changed
+
+- The help file and README document `width()`.
+
 ## 0.5.7 (2026-12-10)
 
 ### Fixed

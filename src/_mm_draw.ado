@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_draw -- dispatcher behind -mergemap draw-.  Resolves which journal to
 *! draw, picks the renderer from export(), forwards only the options that
 *! renderer understands, and handles the SMCL-to-HTML auto-escalation plus
@@ -24,7 +24,8 @@ program define _mm_draw, rclass
         FORCEsmcl COMPact noCOUNTS noKEYS noTRANSforms noELLipsis           ///
         noFILTERS noROWfilters noVARfilters noTEMPfiles JOINSonly FILESonly ///
         PATHS(string) ROOT(string asis)                                     ///
-        DETails EMBed ACCent(string) PAGE(string) replace NOOPen]
+        DETails EMBed ACCent(string) PAGE(string) WIDth(string) replace  ///
+        NOOPen]
 
     * ---- which journal --------------------------------------------------
     gettoken w1 rest : jspec
@@ -60,6 +61,27 @@ program define _mm_draw, rclass
         di as err "mergemap draw: export() must be smcl, html, png, svg,"
         di as err "    mermaid, dot, erdiagram, or text"
         exit 198
+    }
+
+    * ---- width() of the PNG --------------------------------------------
+    * A bad value is an error whatever the export, so a typo never passes
+    * silently.  A good value only matters where a PNG is written, which is
+    * export(png) and export(svg) (the twoway renderer writes both files);
+    * for the other exports say so and carry on, as compact and nocounts do.
+    if `"`width'"' != "" {
+        local wv = real(strtrim(`"`width'"'))
+        if missing(`wv') | `wv' != floor(`wv') | `wv' < 400 | `wv' > 8000 {
+            di as err `"mergemap draw: width() must be a whole number of pixels"'
+            di as err `"    from 400 to 8000, such as width(2400); you gave width(`width')"'
+            exit 198
+        }
+        local width = strtrim(string(`wv', "%9.0f"))
+        if !inlist("`export'", "png", "svg") {
+            di as txt "mergemap draw: width() sets the pixel width of the PNG that"
+            di as txt "    export(png) and export(svg) write; export(`export') writes no"
+            di as txt "    PNG, so width() is ignored"
+            local width ""
+        }
     }
 
     * ---- hide events and shorten labels, before any renderer sees them --
@@ -144,6 +166,7 @@ program define _mm_draw, rclass
         if `"`layout'"' != "" local o `"`o' layout(`layout')"'
         if `"`page'"'   != "" local o `"`o' page(`page')"'
         if `maxnodes' >= 0    local o `"`o' maxnodes(`maxnodes')"'
+        if "`width'" != ""    local o `"`o' width(`width')"'
         capture noisily _mm_rendertw using `"`jfile'"', saving(`"`stub'"') `o'
         if _rc == 134 & `"`page'"' == "" {
             * too dense for one readable image; the renderer said so above.

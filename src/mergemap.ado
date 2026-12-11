@@ -1,4 +1,4 @@
-*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see

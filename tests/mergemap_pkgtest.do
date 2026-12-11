@@ -1175,6 +1175,82 @@ mm_assert `=(r(n) == 1)' "run: a filter inside a frame block is still instrument
 capture program drop mm_cnt22
 cd ..
 
+* ============================================================================
+* 0.5.8: width(#) sets the pixel width of the PNG that export(png) and
+* export(svg) write.  The width is read from the PNG's own IHDR header
+* (bytes 17-20, big-endian), so the check needs no outside tool.
+mm_block 23 "0.5.8: width() of the PNG"
+capture mkdir b23
+cd b23
+program define mm_pngw, rclass
+    args pfile
+    tempname fh b
+    local w = .
+    capture confirm file `"`pfile'"'
+    if !_rc {
+        file open `fh' using `"`pfile'"', read binary
+        file set `fh' byteorder hilo
+        file read `fh' %1bu `b'
+        if scalar(`b') == 137 {
+            file seek `fh' 16
+            file read `fh' %4bu `b'
+            local w = scalar(`b')
+        }
+        file close `fh'
+    }
+    return scalar w = `w'
+end
+sysuse auto, clear
+keep make price foreign
+quietly keep in 1/20
+quietly save a23.dta, replace
+sysuse auto, clear
+keep make weight
+quietly save b23.dta, replace
+tempname fh23
+file open `fh23' using s23.do, write replace
+file write `fh23' "use a23.dta, clear" _n
+file write `fh23' "keep if price > 4000" _n
+file write `fh23' "merge 1:1 make using b23.dta, nogenerate" _n
+file write `fh23' "save o23.dta, replace" _n
+file close `fh23'
+capture noisily mergemap s23.do, out(j23.tsv) noreceipt
+mm_assert `=(_rc == 0)' "the width() fixture scans"
+
+capture noisily mergemap draw j23.tsv, export(png) saving(w23d) replace
+mm_assert `=(_rc == 0)' "draw writes a PNG without width()"
+mm_pngw w23d.png
+mm_assert `=(r(w) == 1600)' "without width() the PNG is 1600 px wide, as before"
+capture noisily mergemap draw j23.tsv, export(png) saving(w23w) width(2400) replace
+mm_assert `=(_rc == 0)' "draw accepts width(2400)"
+mm_pngw w23w.png
+mm_assert `=(r(w) == 2400)' "width(2400) writes a PNG 2400 px wide"
+capture noisily mergemap draw j23.tsv, export(png) saving(w23n) wid(400) replace
+mm_pngw w23n.png
+mm_assert `=(_rc == 0 & r(w) == 400)' "wid(400), the abbreviation at the lower bound, writes 400 px"
+capture noisily mergemap draw j23.tsv, export(svg) saving(w23s) width(2400) replace
+mm_pngw w23s.png
+mm_assert `=(_rc == 0 & r(w) == 2400)' "export(svg) passes width() to the PNG it writes alongside"
+capture confirm file w23s.svg
+mm_assert `=(_rc == 0)' "export(svg) with width() still writes the SVG"
+capture noisily mergemap draw j23.tsv, export(png) saving(w23p) page(dofile) width(2000) replace
+mm_pngw w23p_s23.png
+mm_assert `=(_rc == 0 & r(w) == 2000)' "page(dofile) passes width() to every page"
+foreach bad in 399 8001 2400.5 abc -5 "24 00" {
+    capture noisily mergemap draw j23.tsv, export(png) saving(w23x) width(`bad') replace
+    mm_assert `=(_rc == 198)' "width(`bad') is refused with r(198)"
+}
+capture confirm file w23x.png
+mm_assert `=(_rc != 0)' "a refused width() writes no PNG"
+capture noisily mergemap draw j23.tsv, export(html) saving(w23.html) width(0) replace noopen
+mm_assert `=(_rc == 198)' "a bad width() is refused with a non-PNG export too"
+capture noisily mergemap draw j23.tsv, export(mermaid) saving(w23m) width(2400) replace
+mm_assert `=(_rc == 0)' "a good width() with export(mermaid) is noted and ignored"
+capture confirm file w23m_td.mmd
+mm_assert `=(_rc == 0)' "the mermaid file is still written"
+capture program drop mm_pngw
+cd ..
+
 * ---------------------------------------------------------------- summary ----
 display as text _n "{hline 78}"
 display as text "mergemap battery: " as result "$MM_PASS passed" as text ", " ///

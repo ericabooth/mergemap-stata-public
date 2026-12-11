@@ -213,7 +213,15 @@ flowchart TD
 
 ### Putting a map in a report
 
-For Word or LaTeX, `export(png)` or `export(svg)` and insert the file as a figure. Inside a [`webdoc`](https://ideas.repec.org/c/boc/bocode/s458530.html) or [`webdoc2`](https://github.com/ericabooth/webdoc2-stata-public) report, add `embed`:
+For Word or LaTeX, `export(png)` or `export(svg)` and insert the file as a figure. The PNG is 1600 pixels wide by default; `width(#)` makes it anywhere from 400 to 8000 pixels wide, and the height follows the drawing's shape:
+
+```stata
+mergemap draw, export(png) saving(figures/pipeline) width(2400) replace
+```
+
+`width()` applies to `export(png)` and to `export(svg)`, which writes the PNG alongside the SVG. With any other export, `draw` prints a note and ignores it. A value that is not a whole number from 400 to 8000 is an error, r(198).
+
+Inside a [`webdoc`](https://ideas.repec.org/c/boc/bocode/s458530.html) or [`webdoc2`](https://github.com/ericabooth/webdoc2-stata-public) report, add `embed`:
 
 ```stata
 mergemap draw, export(html) saving(pipe_frag.html) embed details replace
@@ -300,7 +308,7 @@ Categories a `keep()` dropped appear in parentheses, so the box's arithmetic agr
 
 **Run mode only.** `examples(#)` lists a few sample rows per join, showing the keys and `_merge` only. `nochecks` skips the duplicate-key scan of using files, which is the expensive part on large data.
 
-**Drawing.** `style(boxes|rail)` picks full boxes (the default) or a compact rail; `layout(vertical|horizontal)` picks down the page or across it; `compact`, `nocounts`, `nokeys` and `noellipsis` leave detail out of each node, in the Results window and in HTML; `details` folds per-join ledgers into the HTML; `accent(hex)` sets the single colour used for flags and arrowheads; `noopen` writes the HTML without opening a browser.
+**Drawing.** `style(boxes|rail)` picks full boxes (the default) or a compact rail; `layout(vertical|horizontal)` picks down the page or across it; `compact`, `nocounts`, `nokeys` and `noellipsis` leave detail out of each node, in the Results window and in HTML; `details` folds per-join ledgers into the HTML; `accent(hex)` sets the single colour used for flags and arrowheads; `width(#)` sets the PNG's width in pixels (400 to 8000, default 1600); `noopen` writes the HTML without opening a browser.
 
 **Hiding events.** `notransforms`, `nofilters`, `norowfilters`, `novarfilters` and `notempfiles` each hide one kind of event; **`joinsonly`** is the first two together and **`filesonly`** adds the tempfiles, leaving the joins between named files. An `if` on the journal's columns (`mergemap draw if line < 400`) hides whatever it says. All of these cut a temporary copy of the journal before any renderer reads it (the journal itself is never touched), so they work the same for every export format, and `draw` prints what it hid.
 
