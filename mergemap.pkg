@@ -28,6 +28,7 @@ d
 d Distribution-Date: 20261210
 f src/mergemap.sthlp
 f src/mergemap.ado
+f tests/mergemap_pkgtest.do
 f src/_mm_append.ado
 f src/_mm_clear.ado
 f src/_mm_collapse.ado
@@ -80,4 +81,3 @@ f src/_mm_tag.ado
 f src/_mm_use.ado
 f src/_mm_using.ado
 f src/_mm_xpose.ado
-f tests/mergemap_pkgtest.do
