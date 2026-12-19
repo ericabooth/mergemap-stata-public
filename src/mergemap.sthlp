@@ -151,7 +151,7 @@ journal, so the usual sequence is {cmd:mergemap build/} and then plain
 {synopt :{opt list}}the journal as a table; {opt full} for every column{p_end}
 {synopt :{opt detail} {it:#}}the journal's full record of event {it:#}; {opt draw} diagrams a join's row pairing{p_end}
 {synopt :{opt export}}the journal as a dataset or workbook: {cmd:.dta}, {cmd:.csv}, {cmd:.xlsx}{p_end}
-{synopt :{opt clear}}forget the remembered journal; files are never touched{p_end}
+{synopt :{opt clear}}clear the remembered journal path; files are never touched{p_end}
 {synoptline}
 {p2colreset}{...}
 
@@ -159,7 +159,7 @@ journal, so the usual sequence is {cmd:mergemap build/} and then plain
 {title:Description}
 
 {pstd}
-{cmd:mergemap} answers one question: how did this dataset get built? It reads a
+Use {cmd:mergemap} to answer one question: how did this dataset get built? It reads a
 sequence of do-files, finds every {helpb merge}, {helpb append}, {helpb joinby},
 {helpb cross}, {helpb frlink}, and {helpb frget}, along with the steps that change
 the shape of the data around them ({helpb reshape}, {helpb collapse},
@@ -168,7 +168,7 @@ that change how many rows you have ({cmd:keep if}, {cmd:drop if}), and reports t
 in the order your code performs them.{p_end}
 
 {pstd}
-Four words come up throughout this help file. An {bf:event} is one thing
+These terms come up throughout this help file. An {bf:event} is one thing
 {cmd:mergemap} found in your code: a join, a reshaping step, a {cmd:keep} or
 {cmd:drop}, a {cmd:use}, or a {cmd:save}. The {bf:receipt} is the numbered
 table printed in the Results window, one row per event. The {bf:journal} is the
@@ -186,7 +186,7 @@ compare them in one place.{p_end}
 
 {pstd}
 It does not write joins for you and it does not change your code. It describes work
-you have already done, which makes it useful in three moments: when you inherit
+you have already done, which makes it useful when you inherit
 someone else's project and need to see the shape of it, when a merge went wrong and
 you need to find where, and when you need a record of a data pipeline for a report
 or an appendix.{p_end}
@@ -206,7 +206,7 @@ per event, in the order the code performs them:{p_end}
 {bf:#} is the event number, and the order the events happen in.{p_end}
 
 {phang2}
-{bf:file} and {bf:line} say where in your code the event happens, so you can go fix
+{bf:file} and {bf:line} show where in your code the event happens, so you can go fix
 it.{p_end}
 
 {phang2}
@@ -222,7 +222,7 @@ take a key ({cmd:append}, {cmd:xpose}).{p_end}
 {cmd:save}, the file being written.{p_end}
 
 {phang2}
-{bf:F} marks {cmd:force}. Any mark in this column deserves a look: {cmd:force} tells
+{bf:F} marks {cmd:force}. Check any mark in this column: {cmd:force} tells
 Stata to proceed through a type mismatch it would otherwise refuse.{p_end}
 
 {phang2}
@@ -235,8 +235,8 @@ Stata to proceed through a type mismatch it would otherwise refuse.{p_end}
 {pstd}
 {bf:Scan mode} is the default and it is safe: {cmd:mergemap} reads your do-files as
 text and never executes them. It works on code that will not currently run, on
-someone else's project, and on files whose data you do not have. What it cannot know
-is anything that only exists at run time, so there are no observation counts, no
+someone else's project, and on files whose data you do not have. A scan has no
+access to anything that only exists at run time, so there are no observation counts, no
 match counts, and no duplicate-key checks.{p_end}
 
 {pstd}
@@ -300,18 +300,18 @@ merge. Counts in parentheses were dropped from the result, and {cmd:!!} marks
 anything worth a look, always as text, never as colour alone.{p_end}
 
 {pstd}
-{bf:Reading the HTML page.} Each box spends one line per fact. A file that is
+{bf:Reading the HTML page.} Each box uses one line per fact. A file that is
 read and saved straight away, with nothing drawn between, is one box: the
 file's name, then {cmd:-> #4 saved:} and the name it was saved under. If you
 hid the filters between the read and the save with one of the options above,
-the two count lines in that box still betray them: rows in and rows saved
+the two count lines in that box still show that they were there: rows in and rows saved
 differ. A filter
 or reshape puts its row change on its own line when it fits,
 {cmd:keep if price < 12000 . 74 -> 60 obs}; a flagged one reads
 {cmd:!! 209,634 -> 203,115 (-6,519, 3.1%)}. A join that matched every row
 says {cmd:all 40 matched, 100% of both sides} in one line; otherwise the
 {cmd:_merge} breakdown and {cmd:cover: 99.7% of master . 99.2% of using}
-follow, and the result {cmd:-> 8 x 63} sits at the end of the command line. Two markers
+follow, and the result {cmd:-> 8 x 63} appears at the end of the command line. Two markers
 are explained once, in the legend, instead of on every box they apply to:
 {cmd:~} after a name means the path was built from a macro and run mode
 resolves it; {cmd:x?} means a loop over a list built at run time, which run
@@ -329,7 +329,7 @@ out about 208,000 pixels tall. Nothing needs to be thrown away to fix that: the
 journal and the receipt always keep every event, and what you control is the
 drawing. Each option below hides one kind of event from the map, the options
 combine, and {cmd:draw} prints a line saying exactly what it hid, so anyone
-reading the map knows it is a chosen view of the record, not the record:{p_end}
+reading the map knows it is a selected view of the record rather than all of it:{p_end}
 
 {phang2}{cmd:. mergemap draw, nofilters}{p_end}
 {phang2}{cmd:. mergemap draw, norowfilters}{p_end}
@@ -359,7 +359,7 @@ as numbers and the text columns as text, so it can page a long pipeline any
 way the journal can be sliced: by do-file ({cmd:if strpos(dofile, "mask")}), by
 line range ({cmd:if line >= 400}), by event kind
 ({cmd:if inlist(class, "join", "save")}), or by what happened
-({cmd:if n_out < n_in}). The {cmd:dofile} column holds the do-file's name
+({cmd:if n_out < n_in}). The {cmd:dofile} column contains the do-file's name
 without its folder ({cmd:01_clean.do}, not {cmd:build/01_clean.do}), so slice
 by name. Column names are listed under
 {help mergemap##results:Stored results} and in the header of the journal
@@ -375,14 +375,14 @@ parent folder and the file name, and {opt paths(#)} the last {it:#} components.
 relative to your project: with {opt root(myproject)} the example above reads
 {cmd:data\...}. Naming the project folder, instead of typing a prefix, means
 the same command gives the same labels on every machine the project is copied
-to, whatever folders hold it there. The same two options work for
+to, whatever folders it is stored in there. The same two options work for
 {cmd:mergemap receipt}, {cmd:mergemap list} and {cmd:mergemap export}.{p_end}
 
 {pstd}
 {bf:When the Results window is too small.} A window is a fixed-width space, so
 past {opt maxnodes(#)} join, reshape, and filter events (default 8), or whenever
-{opt layout(horizontal)} is asked for, the SMCL drawing steps aside: {cmd:draw} writes the HTML page
-instead, prints the path along with a clickable link that opens it, and opens it
+{opt layout(horizontal)} is asked for, {cmd:draw} writes the HTML page
+instead of the SMCL drawing, prints the path along with a clickable link that opens it, and opens it
 for you in GUI sessions unless {opt noopen}. {opt forcesmcl} overrides the
 count. When a PNG would be too dense for one readable image, {cmd:draw} splits
 it into one page per do-file and says so.{p_end}
@@ -428,10 +428,10 @@ place.{p_end}
 {phang2}
 {bf:Keep raw and built files in separate folders.} Reading from {cmd:raw/} and
 writing to {cmd:built/} makes the sources and the outputs obvious in the map, and
-it lets {cmd:mergemap} tell you when two do-files write the same path.{p_end}
+it lets {cmd:mergemap} flag two do-files that write the same path.{p_end}
 
 {phang2}
-{bf:Save under a name that says what the file holds.} The box shows the name
+{bf:Save under a name that describes what the file contains.} The box shows the name
 you chose, so {cmd:built/county_panel.dta} reads better in a figure than
 {cmd:temp2.dta}.{p_end}
 
@@ -463,7 +463,7 @@ The journal is a tab-separated file with one line per event, and every other
 output is built from it. Read it back with {helpb import delimited} to audit the
 joins yourself, or reprint the table with {cmd:mergemap receipt}.{p_end}
 
-{dlgtab:How loudly to complain}
+{dlgtab:When to flag unmatched rows}
 
 {synoptset 26 tabbed}{...}
 {synopt :{opt warn(#)}}mark an event {bf:warn} past this many unmatched rows{p_end}
@@ -474,7 +474,7 @@ joins yourself, or reprint the table with {cmd:mergemap receipt}.{p_end}
 {pstd}
 Both take either a count ({cmd:warn(500)}) or a share between 0 and 1
 ({cmd:warn(.05)}, the default). Two percent unmatched is worth a note and forty
-percent is a crisis; one warning symbol cannot say which, so {cmd:mergemap} sorts
+percent is a crisis, and a single warning symbol would treat them the same, so {cmd:mergemap} sorts
 events into {bf:note}, {bf:warn} and {bf:stop}. A {bf:stop} makes
 {cmd:mergemap run} exit with an error, which lets you put it in a master do-file
 as a gate that halts the build.{p_end}
@@ -492,7 +492,7 @@ Using-only rows count as well when you ask for them: if {opt keep()} retains
 them ({cmd:keep(2)}, {cmd:keep(using)}, {cmd:keep(match using)}, or any
 abbreviation {cmd:merge} accepts), they are rows you chose to carry forward
 unmatched, and the share is then taken over the master rows plus those
-using-only rows. Without {opt keep()} the result also holds using-only rows,
+using-only rows. Without {opt keep()} the result also contains using-only rows,
 but they do not count toward {bf:warn} or {bf:stop}; the flag still reports
 them as {it:N} {cmd:using-only kept}.{p_end}
 
@@ -510,7 +510,7 @@ them as {it:N} {cmd:using-only kept}.{p_end}
 {synopt :{opt sav:ing(filename)}}where to write; sensible defaults per medium{p_end}
 {synopt :{opt style(boxes|rail)}}Results-window style: full boxes (default), or {cmd:rail}, one line per event{p_end}
 {synopt :{opt lay:out(vertical|horizontal)}}down the page (default) or across it{p_end}
-{synopt :{opt maxnodes(#)}}how much SMCL will attempt before handing over to HTML{p_end}
+{synopt :{opt maxnodes(#)}}the most events to draw in the Results window before switching to HTML{p_end}
 {synopt :{opt forcesmcl}}draw in the Results window regardless of size{p_end}
 {synopt :{opt compact}}one line per box (Results window); no count lines (HTML){p_end}
 {synopt :{opt nocounts} {opt nokeys} {opt noellipsis}}leave counts, keys, or loop detail out{p_end}
@@ -567,14 +567,14 @@ them.{p_end}
 {dlgtab:Demo only}
 
 {synoptset 26 tabbed}{...}
-{synopt :{opt fold:er(path)}}write the example here; default {cmd:mergemap_demo}; quote a name that holds a space{p_end}
+{synopt :{opt fold:er(path)}}write the example here; default {cmd:mergemap_demo}; quote a name that contains a space{p_end}
 {p2colreset}{...}
 
 {pstd}
 Running {cmd:mergemap demo} a second time refreshes the example in place, so you
-can retype it as often as you like. If the folder holds anything {cmd:mergemap}
+can retype it as often as you like. If the folder contains anything {cmd:mergemap}
 did not write, it stops and leaves your files alone; {opt replace} proceeds
-anyway. The demo's diagram is larger than the Results window draws, so it is
+anyway. The demo's diagram is too large for the Results window, so it is
 written to {cmd:demo_map.html} in the same folder.{p_end}
 
 {synoptset 26 tabbed}{...}
@@ -727,7 +727,7 @@ data.{p_end}
 The same diagram is available for your own joins. {cmd:mergemap detail}
 {it:#}{cmd:, draw} takes event {it:#} from the journal and draws its row
 pairing with the observed counts in place of the toy rows, so you can see, for
-example, where event 3's 533 master-only rows sit. If the event comes from a
+example, where event 3's 533 master-only rows end up. If the event comes from a
 scan there are no counts to draw, and the worked example for its form is shown
 instead, with a note saying why.{p_end}
 
@@ -755,7 +755,7 @@ succeeds and the values may be wrong. Check the variable named in the flag.{p_en
 
 {phang}
 {bf:!! merge failed} {space 2}The pipeline stopped at this event, and the flag
-carries Stata's error code. On a {cmd:1:1} or {cmd:m:1} merge the commonest
+includes Stata's error code. On a {cmd:1:1} or {cmd:m:1} merge the commonest
 cause is a key that is not actually unique on the side you declared unique;
 {cmd:duplicates report} on the key will show it. Run mode also records how many
 rows share a key value on each side ({cmd:dup_master} and {cmd:dup_using} in
@@ -792,11 +792,11 @@ reports this; rebuilding is {helpb project:project}'s job.{p_end}
 {title:Counts, and why coverage is better}
 
 {pstd}
-In run mode each join reports how the rows resolved, and also what share of each
-side took part: {it:94% of master matched, 61% of the crosswalk never used}. Raw
-counts do not tell you whether 500 unmatched rows are a rounding error or a
-catastrophe, and they do not tell you that most of a lookup table went unused,
-which usually means the key is wrong. Shares do.{p_end}
+In run mode {cmd:mergemap} reports, for each join, how the rows resolved and also what share of each
+side took part: {it:94% of master matched, 61% of the crosswalk never used}. From raw
+counts alone you cannot tell whether 500 unmatched rows are a rounding error or a
+catastrophe, or that most of a lookup table went unused,
+which usually means the key is wrong. From the shares you can.{p_end}
 
 {pstd}
 {cmd:mergemap} also reports the most common unmatched key values, because 500
@@ -873,7 +873,7 @@ journals a {bf:note} event in its place, with no counts, so the rows a
 event. Statements inside a {cmd:frame} {it:name} {cmd:{c -(} ... {c )-}} block
 are recorded and, in run mode, instrumented as usual, flagged
 {cmd:inside a frame} {it:name} {cmd:block}; neither mode tracks which frame
-holds the data, so the map draws them as steps on the working data.
+contains the data, so the map draws them as steps on the working data.
 {cmd:frame change}, {cmd:cwf} and {cmd:frame copy} are not followed.{p_end}
 
 {phang2}
@@ -945,8 +945,8 @@ reading of the file:
 {cmd:do}, {cmd:preserve}, {cmd:restore}, or {cmd:cd}, and {cmd:note} anything
 else kept for context, such as a {cmd:#delimit} region); a filter's
 {cmd:subtype} is {cmd:if} for a row filter and empty for a variable list;
-{cmd:opts} holds a filter's condition; {cmd:m1} through {cmd:m5} are the
-{cmd:_merge} counts; {cmd:usingfile} and {cmd:result} hold file paths,
+{cmd:opts} contains a filter's condition; {cmd:m1} through {cmd:m5} are the
+{cmd:_merge} counts; {cmd:usingfile} and {cmd:result} contain file paths,
 {cmd:tempfile:}{it:name}, or {cmd:frame:}{it:name}.{p_end}
 
 {marker related}{...}
@@ -960,8 +960,8 @@ neighbouring jobs, and for some questions one of them is the better tool.{p_end}
 {bf:Before you combine files.} {cmd:precombine} (Chatfield, {it:Stata Journal}
 15(3), and cited in {bf:[D] merge}) compares two or more datasets you are about to
 combine: which variables they share, which are unique to one file, and whether their
-value-label code sets agree. That is a pre-flight check; {cmd:mergemap} is a map of
-the flight afterwards. Use both.{p_end}
+value-label code sets agree. It checks the files before you combine them, and {cmd:mergemap} maps
+the joins afterwards. Use both.{p_end}
 
 {phang2}
 {bf:To manage a project's build.} {cmd:project} (Picard) tracks which do-files
@@ -986,7 +986,7 @@ diagrams of how subjects were included and excluded. It charts participants wher
 {bf:Note on merge wrappers.} If your code uses {cmd:mmerge}, {cmd:dmerge},
 {cmd:mergeall}, {cmd:pullin}, or a merge command of your own, that join does
 not appear on the map at all: the scanner matches Stata's own command names,
-and a command it does not know contributes nothing. Nothing warns you, so on a
+and a command not on its list contributes nothing. Nothing warns you, so on a
 project that uses a wrapper, expect the map to understate the joins.{p_end}
 
 {title:Also see}
