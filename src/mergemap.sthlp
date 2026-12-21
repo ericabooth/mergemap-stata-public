@@ -998,6 +998,18 @@ Manual: {manlink D merge}, {manlink D append}, {manlink D joinby}, {manlink D fr
 Help: {manhelp merge D}, {manhelp append D}, {manhelp joinby D},
 {manhelp frlink D}, {manhelp frget D}, {manhelp reshape D}, {manhelp collapse D}
 
+{title:Companion book}
+
+{pstd}
+{cmd:mergemap} is used in Chapter 6 of:{p_end}
+
+{phang}
+Booth, E. A., and E. Teas.  January 2027.
+{it:Applied Program Evaluation Using Stata: A Practical Workflow from Data to}
+{it:Deliverables}.  Austin, TX: Applied Evidence Press.
+{browse "https://ericabooth.github.io/applied-evaluation-stata/"}{p_end}
+
+
 {title:Author}
 
 {pstd}Eric A. Booth{break}

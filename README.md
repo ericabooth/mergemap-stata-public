@@ -376,6 +376,14 @@ do runall.do
 
 `CHANGELOG.md` records what changed and when.
 
+## Companion book
+
+`mergemap` is used in Chapter 6 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>
+
 ## Author and license
 
 Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com).
