@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
+{* *! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -63,7 +63,7 @@ self-contained HTML page when it does not.{p_end}
 {pstd}
 The development version installs from the GitHub repository:{p_end}
 
-{phang2}{cmd:. net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace force}{p_end}
+{phang2}{cmd:. net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace}{p_end}
 
 {pstd}
 or from a copy of the repository on your machine:{p_end}
@@ -92,7 +92,8 @@ into the current directory if you want to run it.{p_end}
 
 {p 8 17 2}
 {cmd:mergemap run} {it:dofile} [{it:dofile} ...] [{cmd:,} {opt out(filename)}
-{opt fold:er(path)} {opt ex:amples(#)} {opt nochecks} {opt warn(#)} {opt stop(#)}]
+{opt fold:er(path)} {opt ex:amples(#)} {opt nochecks} {opt noreceipt} {opt warn(#)}
+{opt stop(#)}]
 
 {p 8 17 2}
 {cmd:mergemap draw} [{it:journalfile}] [{cmd:if} {it:exp}] [{cmd:,} {opt exp:ort(target)}
@@ -242,9 +243,9 @@ match counts, and no duplicate-key checks.{p_end}
 {pstd}
 {bf:Run mode} executes your do-files with instrumentation around each join and
 records what actually happened: observations in and out, the {cmd:_merge}
-breakdown, how many rows shared a key value on each side, and what share of
-each side found a partner. Your results are unchanged; the wrappers call the
-real commands and pass your options through untouched.{p_end}
+breakdown, how many rows on each side repeat a key value already seen, and
+what share of each side found a partner. Your results are unchanged; the
+wrappers call the real commands and pass your options through untouched.{p_end}
 
 {pstd}
 Start with scan mode, which costs nothing and cannot break anything. Switch to
@@ -289,9 +290,10 @@ a GitHub README, put the exported text in a fenced code block marked
 {bf:Reading it.} A box is a dataset: a file, a frame, or the data in memory at
 that point. The boxes run down a central column, the {bf:spine}, in the order
 your code touches them; joined-in files enter from the side, and arrows are the
-flow of data. {bf:[saved]} marks a file your code writes; a dashed box is a
-tempfile, and {bf:[tempfile from line 412]} says where it was made. A stacked
-box labelled {cmd:x4:} is a loop drawn once, naming its first and last file
+flow of data. {bf:[saved]} marks a file your code writes. In the HTML page a
+dashed box is a tempfile, and {bf:[tempfile from line 412]} says where it was
+made; in a PNG or SVG a dashed box is a frame, and a tempfile is marked
+{bf:[tempfile]}. A stacked box labelled {cmd:x4:} is a loop drawn once, naming its first and last file
 ({opt noellipsis} expands it); a file on the spine that a loop wrote shows
 {cmd:x4} after its name, and a loop that ran once shows the one file it
 resolved to. {cmd:keep} and {cmd:drop} steps appear as slim boxes on the spine,
@@ -327,8 +329,8 @@ down as 2,527 {cmd:keep} and {cmd:drop} statements, 240 saves and re-reads of
 tempfiles inside a single program, and 63 joins, and the map of all of it came
 out about 208,000 pixels tall. Nothing needs to be thrown away to fix that: the
 journal and the receipt always keep every event, and what you control is the
-drawing. Each option below hides one kind of event from the map, the options
-combine, and {cmd:draw} prints a line saying exactly what it hid, so anyone
+drawing. Each option below hides one or more kinds of event from the map, the
+options combine, and {cmd:draw} prints a line saying exactly what it hid, so anyone
 reading the map knows it is a selected view of the record rather than all of it:{p_end}
 
 {phang2}{cmd:. mergemap draw, nofilters}{p_end}
@@ -466,8 +468,8 @@ joins yourself, or reprint the table with {cmd:mergemap receipt}.{p_end}
 {dlgtab:When to flag unmatched rows}
 
 {synoptset 26 tabbed}{...}
-{synopt :{opt warn(#)}}mark an event {bf:warn} past this many unmatched rows{p_end}
-{synopt :{opt stop(#)}}mark it {bf:stop}, and return an error, past this many{p_end}
+{synopt :{opt warn(#)}}mark an event {bf:warn} when this many rows or more are unmatched, or removed by a filter{p_end}
+{synopt :{opt stop(#)}}mark it {bf:stop}, and return an error, at this many or more{p_end}
 {synoptline}
 {p2colreset}{...}
 
@@ -477,7 +479,8 @@ Both take either a count ({cmd:warn(500)}) or a share between 0 and 1
 percent is a crisis, and a single warning symbol would treat them the same, so {cmd:mergemap} sorts
 events into {bf:note}, {bf:warn} and {bf:stop}. A {bf:stop} makes
 {cmd:mergemap run} exit with an error, which lets you put it in a master do-file
-as a gate that halts the build.{p_end}
+as a gate before the next step. The error comes after the last do-file has run,
+when its files are already saved.{p_end}
 
 {pstd}
 Both options belong to {cmd:mergemap run}: a scan counts no rows, so it takes
@@ -496,6 +499,13 @@ using-only rows. Without {opt keep()} the result also contains using-only rows,
 but they do not count toward {bf:warn} or {bf:stop}; the flag still reports
 them as {it:N} {cmd:using-only kept}.{p_end}
 
+{pstd}
+A {cmd:keep if} or {cmd:drop if} is graded the same way, by the rows it removes,
+and an {cmd:frlink} by the rows it leaves unmatched. A filter that removes 10% of
+the rows on purpose ends a run that has {cmd:stop(.10)} with an error, so set
+{opt stop()} above any such filter. An {cmd:append}, {cmd:joinby} or {cmd:cross}
+is not compared with the thresholds.{p_end}
+
 {dlgtab:Run mode only}
 
 {synoptset 26 tabbed}{...}
@@ -513,7 +523,8 @@ them as {it:N} {cmd:using-only kept}.{p_end}
 {synopt :{opt maxnodes(#)}}the most events to draw in the Results window before switching to HTML{p_end}
 {synopt :{opt forcesmcl}}draw in the Results window regardless of size{p_end}
 {synopt :{opt compact}}one line per box (Results window); no count lines (HTML){p_end}
-{synopt :{opt nocounts} {opt nokeys} {opt noellipsis}}leave counts, keys, or loop detail out{p_end}
+{synopt :{opt nocounts} {opt nokeys}}leave counts or keys out{p_end}
+{synopt :{opt noellipsis}}list a loop's first and last file on separate lines (Results window only){p_end}
 {synopt :{opt notrans:forms}}hide {cmd:reshape}, {cmd:collapse}, {cmd:contract} and friends{p_end}
 {synopt :{opt nofilters}}hide every {cmd:keep} and {cmd:drop}, on rows or variables{p_end}
 {synopt :{opt norow:filters}}hide {cmd:keep if} and {cmd:drop if} only{p_end}
@@ -611,7 +622,7 @@ that folder already exists; {cmd:mergemap} does not create folders.{p_end}
 {pstd}{bf:Run it and show me five example rows per join}{p_end}
 {phang2}{cmd:. mergemap run build/, examples(5)}{p_end}
 
-{pstd}{bf:Use it as a gate: stop the master do-file if a join loses too much}{p_end}
+{pstd}{bf:Use it as a gate: stop the master do-file if a merge or a filter loses too much}{p_end}
 {phang2}{cmd:. mergemap run build/, warn(.02) stop(.10)}{p_end}
 
 {pstd}{bf:Skip the duplicate-key check on very large using files}{p_end}
@@ -715,11 +726,10 @@ also the fastest way to see what Stata's forms actually do.{p_end}
 {pstd}
 {cmd:mergemap sql} prints this table in the Results window. Follow it with one
 of {cmd:full}, {cmd:left}, {cmd:inner}, {cmd:fanout}, {cmd:joinby},
-{cmd:append}, {cmd:cross}, or {cmd:mm} and it adds a worked example of that
-form: two toy tables of a few rows each, the command between them, and the
-result, with lines showing which row paired with which and a rule underneath
-for how many rows come out. The subcommand is named {cmd:sql} because the join
-vocabulary most teams share ({it:left join}, {it:inner join}, and the rest)
+{cmd:append}, {cmd:cross}, or {cmd:mm} and it prints a worked example of that
+form instead: two toy tables of a few rows each, the command, and the result,
+with a rule underneath for how many rows come out. The subcommand is named
+{cmd:sql} because the join vocabulary most teams share ({it:left join}, {it:inner join}, and the rest)
 comes from SQL; nothing about it requires SQL, and it never touches your
 data.{p_end}
 
@@ -758,21 +768,23 @@ succeeds and the values may be wrong. Check the variable named in the flag.{p_en
 includes Stata's error code. On a {cmd:1:1} or {cmd:m:1} merge the commonest
 cause is a key that is not actually unique on the side you declared unique;
 {cmd:duplicates report} on the key will show it. Run mode also records how many
-rows share a key value on each side ({cmd:dup_master} and {cmd:dup_using} in
-the journal, {cmd:dup-key obs} on the map), so you can see the problem coming
-on the merges that did not fail.{p_end}
+rows on each side repeat a key value already seen ({cmd:dup_master} and
+{cmd:dup_using} in the journal, {cmd:dup-key obs} on the map), so you can see
+the problem coming on the merges that did not fail.{p_end}
 
 {phang}
-{bf:!! unmatched} {space 2}Rows did not find a partner. This is often fine and
-sometimes the whole bug. The flag reports which side they came from and how many.{p_end}
+{it:N} {bf:master-only kept}, {it:N} {bf:using-only kept} {space 2}Rows did not find a
+partner. This is often fine and sometimes the whole bug. The flag reports which
+side they came from and how many.{p_end}
 
 {phang}
-{bf:!! dropped} {space 2}A {opt keep()} option removed rows from the result. The
-count appears in parentheses so you can see what left.{p_end}
+{it:N} {bf:using-only dropped by keep(}...{bf:)} {space 2}A {opt keep()} option removed
+rows from the result. The map shows the count in parentheses so you can see what
+left.{p_end}
 
 {phang}
-{bf:!! type} {space 2}The key is stored differently on the two sides, for example
-{cmd:id: str6 vs long}. Stata will refuse the merge, or {opt force} will let it
+{bf:!! key type drift} {space 2}The key is stored differently on the two sides, for
+example {cmd:id: str6 vs long}. Stata will refuse the merge, or {opt force} will let it
 through and the match will be wrong. This is the quietest way a merge fails.{p_end}
 
 {phang}
@@ -878,8 +890,10 @@ contains the data, so the map draws them as steps on the working data.
 
 {phang2}
 {cmd:mergemap run} rewrites your do-files into temporary copies with instrumented
-command names, keeping your line numbers. It does not alter your files. If a
-do-file uses {cmd:#delimit ;}, the scan is best-effort and says so.{p_end}
+command names, keeping your line numbers. It does not alter your files. Lines
+with {cmd:export}, {cmd:sysuse}, {cmd:webuse}, {cmd:saveold}, {cmd:preserve} or
+{cmd:restore} run unchanged and are not in the journal of a run; a scan lists
+them. If a do-file uses {cmd:#delimit ;}, the scan is best-effort and says so.{p_end}
 
 {phang2}
 Do not nest {cmd:mergemap run} inside {cmd:webdoc do}. Both take control of how a
@@ -944,8 +958,9 @@ reading of the file:
 {cmd:use} or import, {cmd:link} an {cmd:frlink} or {cmd:frget}, {cmd:flow} a
 {cmd:do}, {cmd:preserve}, {cmd:restore}, or {cmd:cd}, and {cmd:note} anything
 else kept for context, such as a {cmd:#delimit} region); a filter's
-{cmd:subtype} is {cmd:if} for a row filter and empty for a variable list;
-{cmd:opts} contains a filter's condition; {cmd:m1} through {cmd:m5} are the
+{cmd:subtype} is {cmd:if} for a row filter (a scan writes {cmd:in} for
+{cmd:keep in} and {cmd:drop in}) and, for a variable list, {cmd:vars} after a
+scan and {cmd:.} after a run; {cmd:opts} contains a filter's condition; {cmd:m1} through {cmd:m5} are the
 {cmd:_merge} counts; {cmd:usingfile} and {cmd:result} contain file paths,
 {cmd:tempfile:}{it:name}, or {cmd:frame:}{it:name}.{p_end}
 
@@ -980,7 +995,7 @@ diagrams of how subjects were included and excluded. It charts participants wher
 
 {phang2}
 {bf:For a row-flow picture.} {cmd:sankey} (Naqvi) draws flow widths from
-{cmd:from}/{cmd:to}/{cmd:value} data, which {cmd:mergemap} can export.{p_end}
+{cmd:from}/{cmd:to}/{cmd:value} data.{p_end}
 
 {phang2}
 {bf:Note on merge wrappers.} If your code uses {cmd:mmerge}, {cmd:dmerge},

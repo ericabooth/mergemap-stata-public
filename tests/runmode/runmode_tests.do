@@ -364,13 +364,96 @@ local c = (r(N_stop) < .)
 mmok `c' "r(N_stop) is set"
 
 * =====================================================================
+display as txt _newline "==== M. export lines run as written ===="
+* =====================================================================
+* fx_export.do is run plainly, the files it writes are kept as do_*, and it
+* is run again under mergemap run.  Each text file must then equal its plain
+* twin byte for byte, and each workbook must read back to the same data (a
+* workbook records the time it was made, so its bytes differ).
+local txts "exp_plain.csv exp_quietly.csv exp_capture.csv exp_noisily.tsv exp_capnois.csv"
+local xlss "exp_plain.xlsx exp_quietly.xlsx"
+foreach f in `txts' `xlss' out_export.dta {
+    capture erase "fxdata/`f'"
+    capture erase "fxdata/do_`f'"
+}
+do fx_export.do
+foreach f in `txts' `xlss' out_export.dta {
+    copy "fxdata/`f'" "fxdata/do_`f'"
+    erase "fxdata/`f'"
+}
+capture erase jR.tsv
+capture noisily _mm_run fx_export.do, out("jR.tsv") noreceipt noledger debug
+local c = (_rc == 0)
+local tmpdir `"`r(tmpdir)'"'
+mmok `c' "a do-file with export delimited and export excel lines runs to its end"
+foreach f of local txts {
+    quietly checksum "fxdata/do_`f'"
+    local sum = r(checksum)
+    local len = r(filelen)
+    capture quietly checksum "fxdata/`f'"
+    local c = (_rc == 0 & r(checksum) == `sum' & r(filelen) == `len')
+    mmok `c' "`f' is written and equals the plain run's file"
+}
+foreach f of local xlss {
+    quietly import excel using "fxdata/do_`f'", firstrow clear
+    quietly datasignature
+    local sig = r(datasignature)
+    local new "not written"
+    capture quietly import excel using "fxdata/`f'", firstrow clear
+    if !_rc {
+        quietly datasignature
+        local new = r(datasignature)
+    }
+    local c = ("`new'" == "`sig'")
+    mmok `c' "`f' is written and reads back to the plain run's data"
+}
+quietly use "fxdata/do_out_export.dta", clear
+quietly datasignature
+local sig = r(datasignature)
+local new "not written"
+capture quietly use "fxdata/out_export.dta", clear
+if !_rc {
+    quietly datasignature
+    local new = r(datasignature)
+}
+local c = ("`new'" == "`sig'")
+mmok `c' "the save after the export lines gives the plain run's data"
+
+* in the instrumented copy, each export line is still the original line
+local nexp  = 0
+local ndiff = 0
+tempname fo
+file open `fo' using "fx_export.do", read text
+capture file open `fh' using "`tmpdir'/1/fx_export.do", read text
+if !_rc {
+    file read `fo' line
+    while r(eof) == 0 {
+        file read `fh' copy
+        if strpos(`"`line'"', "export ") & substr(`"`line'"', 1, 1) != "*" {
+            local ++nexp
+            if `"`line'"' != `"`copy'"' local ++ndiff
+        }
+        file read `fo' line
+    }
+    file close `fh'
+}
+file close `fo'
+display as txt "export lines compared: `nexp', changed: `ndiff'"
+local c = (`nexp' == 7 & `ndiff' == 0)
+mmok `c' "run mode changes no export line, with or without a prefix"
+foreach f in `txts' `xlss' out_export.dta {
+    capture erase "fxdata/`f'"
+    capture erase "fxdata/do_`f'"
+}
+
+* =====================================================================
 display as txt _newline "==== runmode_tests.do: $NPASS passed, $NFAIL failed ===="
 if $NFAIL > 0 {
     display as err "FAIL: $NFAIL run-mode check(s) failed"
 }
 
 * ---- tidy the scratch journals this file wrote --------------------------
-foreach j in jA jC jC2 jE jF jH jI jJ jK jL jM jN jO jP jQ {
+foreach j in jA jC jC2 jE jF jH jI jJ jK jL jM jN jO jP jQ jR {
     capture erase `j'.tsv
 }
 capture erase cmpA.dta

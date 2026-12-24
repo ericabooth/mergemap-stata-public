@@ -1251,6 +1251,48 @@ mm_assert `=(_rc == 0)' "the mermaid file is still written"
 capture program drop mm_pngw
 cd ..
 
+* ============================================================================
+* 0.5.9: when a drawing is too large for the Results window, or horizontal,
+* draw writes an HTML page instead.  A page named in saving() is not
+* overwritten without replace; the default mergemap_map.html is.
+mm_block 24 "0.5.9: from the Results window, a named page needs replace"
+capture mkdir b24
+cd b24
+tempname fh24
+file open `fh24' using s24.do, write replace
+file write `fh24' "use a24.dta, clear" _n
+file write `fh24' "keep if price > 4000" _n
+file write `fh24' "save o24.dta, replace" _n
+file close `fh24'
+capture noisily mergemap s24.do, out(j24.tsv) noreceipt
+mm_assert `=(_rc == 0)' "the block-24 fixture scans"
+foreach how in "layout(horizontal)" "maxnodes(0)" {
+    capture erase p24.html
+    capture noisily mergemap draw j24.tsv, `how' saving(p24.html) noopen
+    mm_assert `=(_rc == 0)' "`how': a named page is written the first time"
+    file open `fh24' using p24.html, write text replace
+    file write `fh24' "my own page" _n
+    file close `fh24'
+    capture noisily mergemap draw j24.tsv, `how' saving(p24.html) noopen
+    mm_assert `=(_rc == 602)' "`how': a named page that exists is refused with r(602)"
+    file open `fh24' using p24.html, read text
+    file read `fh24' line24
+    file close `fh24'
+    local mine24 = (`"`macval(line24)'"' == "my own page")
+    mm_assert `mine24' "`how': and the file is left as it was"
+    capture noisily mergemap draw j24.tsv, `how' saving(p24.html) replace noopen
+    mm_assert `=(_rc == 0)' "`how': replace overwrites it"
+    file open `fh24' using p24.html, read text
+    file read `fh24' line24
+    file close `fh24'
+    local new24 = (`"`macval(line24)'"' != "my own page")
+    mm_assert `new24' "`how': and the new page is there"
+}
+capture noisily mergemap draw j24.tsv, layout(horizontal) noopen
+capture noisily mergemap draw j24.tsv, layout(horizontal) noopen
+mm_assert `=(_rc == 0)' "the default mergemap_map.html is overwritten without replace"
+cd ..
+
 * ---------------------------------------------------------------- summary ----
 display as text _n "{hline 78}"
 display as text "mergemap battery: " as result "$MM_PASS passed" as text ", " ///

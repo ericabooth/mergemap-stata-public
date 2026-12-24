@@ -1,4 +1,4 @@
-*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_draw -- dispatcher behind -mergemap draw-.  Resolves which journal to
 *! draw, picks the renderer from export(), forwards only the options that
 *! renderer understands, and handles the SMCL-to-HTML auto-escalation plus
@@ -126,12 +126,18 @@ program define _mm_draw, rclass
         local o `"`o' `forcesmcl' `compact' `counts' `keys' `ellipsis'"'
         _mm_rendersmcl using `"`jfile'"', `o'
         * escalation: the renderer declined (too many nodes, or horizontal);
-        * write the HTML it promised, into saving() or a default name
+        * write the HTML it promised, into saving() or a default name.  The
+        * default page is overwritten on every draw; a page you name with
+        * saving() needs replace, as it does with export(html)
         if "$MM_RSM_DEFER" == "1" {
             local hf `"`saving'"'
-            if `"`hf'"' == "" local hf "mergemap_map.html"
+            local drep "`replace'"
+            if `"`hf'"' == "" {
+                local hf   "mergemap_map.html"
+                local drep "replace"
+            }
             _mm_draw_html `"`jfile'"' `"`hf'"' `"`layout'"' `"`accent'"' ///
-                "`details'" "" "replace" "`noopen'" "`compact' `counts' `keys' `nameopt'"
+                "`details'" "" "`drep'" "`noopen'" "`compact' `counts' `keys' `nameopt'"
             return local output `"`s(out)'"'
         }
         exit

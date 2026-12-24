@@ -14,7 +14,7 @@
 
 **Your methods appendix needs a figure of the data pipeline.** So might a data-management memo, or a slide explaining to a client how twelve raw files became one analysis file. `mergemap draw, export(png)` gives you the figure; `export(html)` gives you a page; `export(mermaid)` gives you the diagram as plain text in the mermaid format, which GitHub, Quarto, and VS Code draw with nothing installed (the block further down this page is one).
 
-**You want to know what your joins actually did.** Run mode executes the do-files with instrumentation and reports that 99.1% of the master matched, that 95.2% of the crosswalk was ever used, that the key is `str5` on both sides, that 1,895 key values repeat in the master, and that `keep(1 3)` dropped the two unmatched using rows.
+**You want to know what your joins actually did.** Run mode executes the do-files with instrumentation and reports that 99.1% of the master matched, that 95.2% of the crosswalk was ever used, that the key is `str5` on both sides, that 1,895 of the master's 1,936 rows repeat a county already seen, and that `keep(1 3)` dropped the two unmatched using rows.
 
 **Someone on the team is unsure what a merge form actually does.** `mergemap sql` draws each form as two toy tables and the rows it pairs, with the rule for how many rows come out, and `mergemap detail #, draw` draws one of *your* joins the same way, with your counts in it.
 
@@ -34,7 +34,7 @@ ssc install mergemap
 To install the development version from this repository instead:
 
 ```stata
-net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace force
+net install mergemap, from("https://raw.githubusercontent.com/ericabooth/mergemap-stata-public/main/") replace
 discard
 which mergemap
 help mergemap
@@ -87,7 +87,7 @@ Every scan prints a numbered index of what was found, in the order the code perf
 6 events. Severity: !! marks warn and stop.
 ```
 
-`#` is the event number and `file`/`line` show where to go and fix it. `F` marks `force`, which lets Stata push past a type mismatch it would otherwise refuse. `!!` marks anything suspicious. It prints as text in every format, so it survives a log file and a monochrome printout. A loop appears once, as `×3`, so three near-identical appends take a single line.
+`#` is the event number and `file`/`line` show where to go and fix it. `F` marks `force`, which lets Stata push past a type mismatch it would otherwise refuse. `!!` marks anything suspicious. It prints as text in every format, so it survives a log file and a monochrome printout. A loop appears once, as `x3`, so three near-identical appends take a single line.
 
 ## Scan mode and run mode
 
@@ -115,11 +115,11 @@ Coverage is reported as a **share of each side** because the same count means di
 
 Use scan when you want the shape of the pipeline. Use run when you want the numbers.
 
-A run drawn horizontally puts one row of boxes per do-file, with every observed count in the box it belongs to: what matched, what share of each side took part, and which step removed the rows.
+A run drawn horizontally wraps the boxes into rows of up to seven, with each do-file's name under its first box and every observed count in the box it belongs to: what matched, what share of each side took part, and which step removed the rows.
 
-<img width="900" alt="A mergemap run-mode map drawn horizontally: four rows of boxes, one per do-file, tracing raw CPS files through an append, an m:1 county merge showing 209,101 matched and 99.7 percent master coverage, a drop that removed 6,519 rows, a collapse, then a participants panel, a reshape, a joinby that multiplied rows, an frlink, and a final flagged m:m merge." src="images/mergemap_run_horizontal.png" />
+<img width="900" alt="A mergemap run-mode map drawn horizontally: four rows of boxes covering three do-files, tracing raw CPS files through an append, an m:1 county merge showing 209,101 matched and 99.7 percent master coverage, a drop that removed 6,519 rows, a collapse, then a participants panel, a reshape, a joinby that multiplied rows, an frlink, and a final flagged m:m merge." src="images/mergemap_run_horizontal.png" />
 
-*`mergemap run 0*.do` then `mergemap draw, export(png) layout(horizontal)`. Blue marks a note, `!!` marks a flag. The [gallery](https://ericabooth.github.io/code-portfolio/galleries/mergemap/) walks through every output on a smaller worked example you can reproduce with `mergemap demo`.*
+*Drawn from the example journal `docs/journal_run.tsv` with `mergemap draw docs/journal_run.tsv, export(png) layout(horizontal)`. Gray text is a note. Blue text with `!!` is a flag, in bold when it is a `stop`. The [gallery](https://ericabooth.github.io/code-portfolio/galleries/mergemap/) walks through every output on a smaller worked example you can reproduce with `mergemap demo`.*
 
 
 ## Drawing the map
@@ -152,7 +152,7 @@ The HTML page is **self-contained**: no internet, no JavaScript, no external ass
 
 ### When the map is too long
 
-Suppose your build is a real one: a dozen do-files that read raw files, trim them, and merge them into an analysis file. Scanning a build like that can record a few thousand events, and most of them are not joins. In one pipeline used to test this package, 3,092 events broke down as 2,527 `keep` and `drop` statements, 240 saves and re-reads of tempfiles inside a single program, and 63 joins, and the map of all of it came out about 208,000 pixels tall. Nothing needs to be thrown away to fix that: the journal and the receipt always keep every event, and what you control is the drawing. Each option below hides one kind of event, the options combine, and `draw` prints a line saying exactly what it hid, so anyone reading the map knows it is a selected view of the record rather than all of it:
+Suppose your build is a real one: a dozen do-files that read raw files, trim them, and merge them into an analysis file. Scanning a build like that can record a few thousand events, and most of them are not joins. In one pipeline used to test this package, 3,092 events broke down as 2,527 `keep` and `drop` statements, 240 saves and re-reads of tempfiles inside a single program, and 63 joins, and the map of all of it came out about 208,000 pixels tall. Nothing needs to be thrown away to fix that: the journal and the receipt always keep every event, and what you control is the drawing. Each option below hides one or more kinds of event, the options combine, and `draw` prints a line saying exactly what it hid, so anyone reading the map knows it is a selected view of the record rather than all of it:
 
 ```stata
 mergemap draw, nofilters        // no keep/drop at all
@@ -178,15 +178,15 @@ Measured on that 3,092-event journal, as HTML:
 
 The `if` is evaluated on the journal's own columns, with the count columns as numbers, so a long pipeline can be paged by do-file, by line range, by kind of event, or by what happened. `compact` and `nokeys` thin each HTML node to its label. `mergemap draw if ...` has the same column names you see in `mergemap export`.
 
-**One line per fact.** Inside each box, the HTML page keeps every fact to one line. A file that is read and saved straight away is one box (`grad2023.dta` over `→ #4 saved: hs_stu_grd_2023.dta`); a filter's row change goes on its own line (`keep if price < 12000 · 74 → 60 obs`, or flagged, `!! 209,634 → 203,115 (−6,519, 3.1%)`); a join that matched every row says `all 40 matched, 100% of both sides`; and two scan-mode advisories appear as markers explained once in the legend, `~` for a path built from a macro and `×?` for a loop over a list that only exists at run time. The full record of every event is on the box's hover text and in the Excel export described below.
+**One line per fact.** Inside each box, the HTML page keeps every fact to one line. A file that is read and saved straight away is one box (`survey2023.dta` over `→ #4 saved: survey2023_clean.dta`); a filter's row change goes on its own line (`keep if price < 12000 · 74 → 60 obs`, or flagged, `!! 209,634 → 203,115 (−6,519, 3.1%)`); a join that matched every row says `all 40 matched, 100% of both sides`; and two scan-mode advisories appear as markers explained once in the legend, `~` for a path built from a macro and `×?` for a loop over a list that only exists at run time. The full record of every event is on the box's hover text and in the Excel export described below.
 
-**Short labels.** Run mode records the paths it actually opened, so every box repeats your machine's folder layout. `paths(base)` shows file names alone, `paths(parent)` the parent folder and the name, `paths(#)` the last `#` components. `root(folder)` cuts everything above a folder you name, so `C:\Users\me\projects\ccmr\data\x.dta` and `/home/me/work/ccmr/data/x.dta` both read `data\x.dta` and `data/x.dta`: the same command gives the same labels on every machine the project is copied to. Both options also work for `mergemap receipt`, `mergemap list` and `mergemap export`.
+**Short labels.** Run mode records the paths it actually opened, so every box repeats your machine's folder layout. `paths(base)` shows file names alone, `paths(parent)` the parent folder and the name, `paths(#)` the last `#` components. `root(folder)` cuts everything above a folder you name, so `C:\Users\me\projects\myproject\data\x.dta` and `/home/me/work/myproject/data/x.dta` read `data\x.dta` and `data/x.dta`: the same command gives the same labels on every machine the project is copied to. Both options also work for `mergemap receipt`, `mergemap list` and `mergemap export`.
 
 **Everything, as a workbook.** `mergemap export, saving(joins.xlsx)` writes three sheets: **events** (every event, every column, the receipt with nothing hidden), **joins** (one row per join with counts, `_merge` breakdown and coverage) and **filters** (one row per `keep`/`drop`, with rows removed and the percent). Count columns arrive as numbers, so Excel sorts and filters them as numbers. The map can hide the filters; the workbook keeps all of them.
 
 ### It renders on GitHub, too
 
-`export(mermaid)` writes a flowchart this page can display. The block below came straight out of `mergemap draw, export(mermaid) joinsonly`, which leaves out the reshaping and filtering steps so the joins stand on their own. GitHub renders it with pan and zoom controls, so a dense map stays readable.
+`export(mermaid)` writes a flowchart this page can display. The block below came out of `mergemap draw, export(mermaid) joinsonly`, with its header and style lines trimmed. The option leaves out the reshaping and filtering steps, so the joins stand on their own. GitHub renders it with pan and zoom controls, so a dense map stays readable.
 
 ```mermaid
 flowchart TD
@@ -304,11 +304,11 @@ Categories a `keep()` dropped appear in parentheses, so the box's arithmetic agr
 
 **What to write.** `out(filename)` puts the journal where you want it (default `journal.tsv`); `noreceipt` skips the table. The journal is tab-separated with one line per event, and every other output is built from it. Stata reads it straight back in, so you can keep it as your own audit record.
 
-**When to flag unmatched rows.** `warn(#)` and `stop(#)` are `mergemap run` options (a scan counts no rows) and take either a count (`warn(500)`) or a share (`warn(.05)`, the default; `stop()` has none). Events sort into `note`, `warn` and `stop`, because 2% unmatched is worth a note and 40% is a crisis, and a single warning symbol would treat them the same. **A `stop` makes `mergemap run` exit with an error**, so you can put it in a master do-file as a gate that halts the build. A `merge m:m` with `force` is always a `stop`, whatever the thresholds say. For a `merge`, the unmatched rows that count are the master-only rows, plus the using-only rows when `keep()` explicitly retains them (`keep(2)`, `keep(using)`, `keep(match using)`); then the share is taken over master rows plus those using-only rows. The run's counts stay in `r()` after that error (`r(N_stop)`, `r(N_warn)`, `r(N_joins)`, `r(journal)`), so `capture mergemap run build/` followed by a test of `r(N_stop)` works too, and a bare `mergemap draw` afterwards draws the journal the run just wrote.
+**When to flag unmatched rows.** `warn(#)` and `stop(#)` are `mergemap run` options (a scan counts no rows) and take either a count (`warn(500)`) or a share (`warn(.05)`, the default; `stop()` has none). Events sort into `note`, `warn` and `stop`, because 2% unmatched is worth a note and 40% is a crisis, and a single warning symbol would treat them the same. **A `stop` makes `mergemap run` exit with an error**, so you can put it in a master do-file as a gate before the next step. The error comes after the last do-file has run, when its files are already saved. A `merge m:m` with `force` is always a `stop`, whatever the thresholds say. For a `merge`, the unmatched rows that count are the master-only rows, plus the using-only rows when `keep()` explicitly retains them (`keep(2)`, `keep(using)`, `keep(match using)`); then the share is taken over master rows plus those using-only rows. A `keep if` or `drop if` is graded the same way, by the rows it removes, and an `frlink` by the rows it leaves unmatched, so set `stop()` above any filter that drops rows on purpose. An `append`, `joinby` or `cross` is not compared with the thresholds. The run's counts stay in `r()` after that error (`r(N_stop)`, `r(N_warn)`, `r(N_joins)`, `r(journal)`), so `capture mergemap run build/` followed by a test of `r(N_stop)` works too, and a bare `mergemap draw` afterwards draws the journal the run just wrote.
 
 **Run mode only.** `examples(#)` lists a few sample rows per join, showing the keys and `_merge` only. `nochecks` skips the duplicate-key scan of using files, which is the expensive part on large data.
 
-**Drawing.** `style(boxes|rail)` picks full boxes (the default) or a compact rail; `layout(vertical|horizontal)` picks down the page or across it; `compact`, `nocounts`, `nokeys` and `noellipsis` leave detail out of each node, in the Results window and in HTML; `details` folds per-join ledgers into the HTML; `accent(hex)` sets the single colour used for flags and arrowheads; `width(#)` sets the PNG's width in pixels (400 to 8000, default 1600); `noopen` writes the HTML without opening a browser.
+**Drawing.** `style(boxes|rail)` picks full boxes (the default) or a compact rail; `layout(vertical|horizontal)` picks down the page or across it; `compact`, `nocounts` and `nokeys` leave detail out of each node, in the Results window and in HTML; `noellipsis` lists a loop's first and last file on separate lines, in the Results window only; `details` folds per-join ledgers into the HTML; `accent(hex)` sets the single colour used for flags and arrowheads; `width(#)` sets the PNG's width in pixels (400 to 8000, default 1600); `noopen` writes the HTML without opening a browser.
 
 **Hiding events.** `notransforms`, `nofilters`, `norowfilters`, `novarfilters` and `notempfiles` each hide one kind of event; **`joinsonly`** is the first two together and **`filesonly`** adds the tempfiles, leaving the joins between named files. An `if` on the journal's columns (`mergemap draw if line < 400`) hides the events for which the condition is false. All of these cut a temporary copy of the journal before any renderer reads it (the journal itself is never touched), so they work the same for every export format, and `draw` prints what it hid.
 
@@ -324,8 +324,8 @@ Here is a do-file with real problems in it: a many-to-many `joinby` that more th
 |---|---|
 | `!! m:m` | `merge m:m` is **not a join**. It pairs rows by position within the key, which depends on the order your data happen to be in. If you want all pairings use `joinby`; if you meant a lookup use `m:1`. |
 | `!! force` | `force` let a type mismatch through. The merge succeeded and the values may be wrong. |
-| `!! type` | The key is stored differently on the two sides, e.g. `id: str6 vs long`. This is the quietest way a merge fails. |
-| `!! unmatched` | Rows found no partner. This is often fine and sometimes the whole bug. |
+| `!! key type drift` | The key is stored differently on the two sides, e.g. `id: str6 vs long`. This is the quietest way a merge fails. |
+| `N master-only kept`, `N using-only kept` | Rows found no partner. This is often fine and sometimes the whole bug. |
 | `!! also saved by` | Two do-files write the same file. Whichever runs last wins, which is rarely what anyone intended. |
 | `!! stale` | A saved dataset is older than something it was built from, so it does not reflect the current code. `mergemap` only reports it; rebuilding is [`project`](https://ideas.repec.org/c/boc/bocode/s457685.html)'s job. |
 
@@ -337,7 +337,7 @@ The scanner matches command names in your source, so a join it never sees by nam
 
 A command behind a `by`, `bys`, `bysort` or `frame name:` prefix (`bysort id: keep if _n == 1`, `frame f: merge 1:1 id using x`) is recorded in scan mode like any other, with the prefix named in its flags. Run mode does not instrument it, because the wrappers that count rows are not byable and do not follow another frame: it runs the line unchanged and journals a `note` event in its place, with no counts, so the rows a `bysort id: keep if` removes show up only as a lower count at the next event. Statements inside a `frame name { ... }` block are recorded, and instrumented in run mode, as usual, flagged `inside a frame name block`. Neither mode tracks which frame contains the data, so the map draws them as steps on the working data, and `frame change`, `cwf` and `frame copy` are not followed.
 
-`mergemap run` rewrites your do-files into temporary copies with instrumented command names, keeping your line numbers. It does not alter your files. If a do-file uses `#delimit ;`, the scan is best-effort and says so, and run mode leaves that region uninstrumented. Avoid nesting `mergemap run` inside `webdoc do`, because both take control of how a do-file is executed.
+`mergemap run` rewrites your do-files into temporary copies with instrumented command names, keeping your line numbers. It does not alter your files. Lines with `export`, `sysuse`, `webuse`, `saveold`, `preserve` or `restore` run unchanged and are not in the journal of a run; a scan lists them. If a do-file uses `#delimit ;`, the scan is best-effort and says so, and run mode leaves that region uninstrumented. Avoid nesting `mergemap run` inside `webdoc do`, because both take control of how a do-file is executed.
 
 Run mode reads and sets the sort randomizer's state through `c(sortrngstate)` where Stata has it, and through `query sortseed` and `set sortseed` otherwise. Stata 16.1 has only the second route, and it gives the same result there: tied rows come out in the same order as in a plain run. If a Stata offered neither route, run mode would print a note when it starts, because the scanner's and the receipt's sorts would then change the order of tied rows in your pipeline and in your later sorts, and a `collapse` mean could differ in the last bits. Scan mode, the default, executes nothing and is unaffected either way.
 

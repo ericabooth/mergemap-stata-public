@@ -1,4 +1,4 @@
-*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see
@@ -2487,7 +2487,7 @@ program define _mm_demo
     if !_rc {
         * through the draw dispatcher, so a diagram too large for the
         * Results window is written as the HTML page the note promises
-        _mm_draw `"`d'/demo_journal.tsv"', saving(`"`d'/demo_map.html"') noopen
+        _mm_draw `"`d'/demo_journal.tsv"', saving(`"`d'/demo_map.html"') replace noopen
         di as txt ""
         di as txt "Redraw it any time, in other shapes:"
         di as txt `"    {stata mergemap draw:. mergemap draw}"'

@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rw -- source-to-source rewriter for mergemap run.
 *!
 *! The tokenizer is NOT re-implemented here.  The scanner is called first and
@@ -235,7 +235,9 @@ program define _mm_rwread
     file close `jh'
 end
 
-* map a journal command word onto its wrapper; empty means "leave alone"
+* map a journal command word onto its wrapper; empty means "leave alone".
+* Stata's export has no wrapper, so export delimited and export excel run
+* unchanged (_mm_export writes the journal and is not a wrapper).
 program define _mm_rwmap
     version 16
     args cmd cls
@@ -249,7 +251,6 @@ program define _mm_rwmap
     if "`cmd'" == "frlink"     local w "_mm_frlink"
     if "`cmd'" == "frget"      local w "_mm_frget"
     if "`cmd'" == "save"       local w "_mm_save"
-    if "`cmd'" == "export"     local w "_mm_export"
     if "`cmd'" == "do"         local w "_mm_do"
     if "`cmd'" == "run"        local w "_mm_do"
     if "`cmd'" == "collapse"   local w "_mm_collapse"

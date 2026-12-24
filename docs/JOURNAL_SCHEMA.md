@@ -13,7 +13,7 @@ fields are `.`.
 | 3 | line | original line number |
 | 4 | class | `source` `join` `link` `transform` `filter` `save` `flow` `note` |
 | 5 | cmd | command word, full spelling |
-| 6 | subtype | merge/joinby `1:1 m:1 1:m m:m`; reshape `long/wide`; duplicates `drop/report`; save `tempfile`; filter `if` |
+| 6 | subtype | merge/joinby `1:1 m:1 1:m m:m`; reshape `long/wide`; duplicates `drop/report`; save `tempfile`; filter `if` for a row filter (`in` in a scan of `keep in` or `drop in`), and `vars` in a scan or `.` in a run for a variable list |
 | 7 | keys | key varlist, space separated |
 | 8 | master | data in memory before the event (`work`, `frame:<name>`) |
 | 9 | **usingfile** | file path, `tempfile:<name>`, or `frame:<name>`; for collapsed loops the unexpanded template |
@@ -58,8 +58,8 @@ later schema addition does not break an older renderer.
   row change: `drop if missing(wage)  |  removed 6,519 rows (3.1%), 203,115 left`.
   Filters matter because most row loss happens in them, not in the joins.
 - SMCL auto-escalation: past `maxnodes` (default 8) join+transform+filter events,
-  or when horizontal layout is requested, print the receipt plus a one-line notice
-  and defer the diagram to HTML. `maxnodes(#)` and `forcesmcl` override.
+  or when horizontal layout is requested, print a short notice and write the
+  diagram as an HTML page. `maxnodes(#)` and `forcesmcl` override.
 - Default SMCL style is `boxes`; `rail` is the compact alternative.
 
 ## Embed mode (HTML)

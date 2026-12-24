@@ -2,6 +2,44 @@
 
 All notable changes to mergemap. Dates are the day the work landed locally.
 
+## 0.5.9 (2026-12-24)
+
+### Fixed
+
+- **`mergemap run` runs Stata's `export` lines as you wrote them.** A
+  do-file with an `export delimited` or `export excel` line stopped at that
+  line with r(101), and the file was not written. Run mode had replaced the
+  word `export` with `_mm_export`, which is the program behind
+  `mergemap export` and not a wrapper for Stata's command. These lines now
+  reach Stata unchanged, also behind `quietly`, `capture` and `noisily`.
+  They are not in the journal of a run; a scan lists them.
+- **`mergemap draw` does not overwrite a page you named unless you add
+  `replace`.** When a drawing is too large for the Results window, or
+  `layout(horizontal)` is asked for there, `draw` writes an HTML page
+  instead. It used to write that page over an existing `saving()` file with
+  or without `replace`. It now stops with r(602) without `replace`, as
+  `export(html)` does. The default `mergemap_map.html` is still overwritten.
+
+### Tests
+
+- `tests/runmode/runmode_tests.do` runs the new fixture `fx_export.do` with
+  a plain `do` and again under `mergemap run`. The fixture has seven export
+  lines: plain, and behind `quietly`, `capture`, `noisily` and
+  `capture noisily`. The text files must be identical byte for byte, and the
+  workbooks must read back to the same data. Against the 0.5.8 code all 10 of
+  these checks fail.
+- New battery block 24 checks the `replace` rule. The battery passes 239 of
+  239 checks on Stata 16.1 and 19.5, and the run-mode battery passes on
+  both.
+
+### Changed
+
+- The help file and README say that `warn()` and `stop()` also grade
+  `keep if`, `drop if` and `frlink`, that the error from `stop()` comes
+  after the last do-file has run, and which lines a run leaves out of its
+  journal. They also correct several descriptions of the drawings, the
+  flags, `noellipsis` and `mergemap sql`.
+
 ## 0.5.8 (2026-12-10)
 
 ### Added
