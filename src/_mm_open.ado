@@ -3,11 +3,9 @@
 *! own handler.  Called from the click-to-run link that -mergemap draw- prints
 *! after writing an HTML page.
 *!
-*! Why a shell command rather than SMCL's {browse}: {browse} hands its target
-*! to the platform's URL machinery, and on macOS a file:// URL passed that way
-*! throws an uncaught exception inside NSURLComponents and takes Stata down
-*! with it (verified on StataNow 19.5, macOS 26.5).  {stata ...} links run a
-*! Stata command instead, which never reaches that code path.
+*! The link is a {stata ...} link that runs a Stata command, and the command
+*! opens the file with a shell call, so the operating system picks the
+*! application that shows it on macOS, Windows, and Linux.
 
 program define _mm_open
     version 16

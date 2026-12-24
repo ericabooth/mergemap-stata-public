@@ -12,15 +12,12 @@
 *           THIS IS THE DEFAULT.
 *   rail  : compact vertical rail, one line per node.  A do-file that holds
 *           more than one independent chain opens each later chain with a
-*           short labelled rule ("-- new chain ---"), because a blank line
-*           alone read as a continuation of the chain above it.
+*           short labelled rule ("-- new chain ---").
 *
 * Schema v2 notes
-*   - column 9 is usingfile and is read BY NAME.  "using" is a reserved word
-*     and must never be a column name again: with the old header
-*     import delimited silently produced v9 and levelsof died r(100).
-*     Every column is read by name and unknown extra columns are ignored, so a
-*     later schema addition does not break this renderer.
+*   - every column is read by name, and unknown extra columns are ignored, so
+*     a later schema can add columns.  Column 9 is usingfile, because "using"
+*     is a reserved word that import delimited does not keep as a name.
 *   - class=filter (keep if / drop if / keep / drop) draws a slim node on the
 *     spine carrying the condition and, in run mode, the row change.  Most row
 *     loss happens in filters, not in joins.
@@ -34,11 +31,9 @@
 *   - cover_master / cover_using print as one coverage line where present.
 *   - lifecycle labels a sink box [saved] / [overwritten] / [tempfile].
 *
-* THE RECEIPT IS NOT IN THIS FILE ANY MORE.  It used to live here as
-* _rsm_receipt.  The package now has exactly one receipt and mergemap.ado
-* prints it (see the receipt section of mergemap.ado).  This file draws
-* diagrams only; when the diagram auto-escalates it prints the defer notice
-* and nothing else, because mergemap.ado has already printed the receipt.
+* This file draws diagrams only.  mergemap.ado prints the receipt (see its
+* receipt section); when a diagram is written as an HTML page instead, this
+* file prints the notice and nothing else.
 *
 * All journal-derived strings are displayed through string scalars, never
 * macro substitution, so a literal ` or $ in a journal field survives.
@@ -499,7 +494,7 @@ program define _rsm_rail
 
             * is this node the end of its chain?  a chain ends at the last
             * event, at the next source (a new dataset is read), or at a
-            * change of do-file -- all three used to be invisible in rail
+            * change of do-file; rail marks all three
             local terminal = 0
             if `i' == `N' local terminal 1
             else if strtrim(class[`i'+1]) == "source" local terminal 1
@@ -685,9 +680,7 @@ program define _rsm_rail
 end
 
 * =======================================================================
-* receipt: REMOVED.  _rsm_receipt used to print a compact ruled table here.
-* The package now has exactly one receipt, the lighter aligned one, and it
-* lives in mergemap.ado.  _mm_rendersmcl draws diagrams only.
+* The receipt is printed by mergemap.ado.  _mm_rendersmcl draws diagrams only.
 * =======================================================================
 
 * ---- helpers ----------------------------------------------------------

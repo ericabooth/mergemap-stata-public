@@ -68,8 +68,8 @@ program define _mm_renderhtml
     frame `J' {
         quietly import delimited using `"`using'"', delimiter(tab) ///
             varnames(1) stringcols(_all) bindquote(nobind) encoding("utf-8") clear
-        * v2 reads BY NAME. Column 9 is usingfile: "using" is a reserved word
-        * and silently became v9 under the v1 header (JOURNAL_SCHEMA.md).
+        * v2 reads BY NAME.  Column 9 is usingfile, because "using" is a
+        * reserved word: under a v1 header it arrives as v9 (JOURNAL_SCHEMA.md).
         capture confirm variable usingfile
         if _rc {
             capture confirm variable v9
@@ -139,9 +139,8 @@ program define _mm_renderhtml
     * globals the writers read (dropped at the end)
     global RH_ACC "`accent'"
     global RH_PFX "`pfx'"
-    * scan-mode advisories that every affected box used to repeat in full are
-    * hoisted into the legend: the box keeps a marker, the legend says what it
-    * means once.  The writers count them here.
+    * scan-mode advisories are explained once in the legend, and each box they
+    * apply to gets a marker.  The writers count them here.
     global RH_NMACRO = 0
     global RH_NLIST  = 0
 
@@ -919,9 +918,8 @@ program define _rh_sourcelines, sclass
     if `istmp' local boxcls "bt"
     * provenance on one line: "[tempfile from line 412]" when the producer is
     * the do-file this section is in, "[tempfile from 01_build.do line 412]"
-    * when it is another.  This used to be three lines: [tempfile], then the
-    * flag "tempfile from", then the do-file and line.  A label that already
-    * reads tempfile:<name>, in a dashed box, needs no [tempfile] line.
+    * when it is another.  A label that already reads tempfile:<name>, in a
+    * dashed box, needs no [tempfile] line.
     _rh_srcprov `BMAX' `istmp'
     if `"`s(o)'"' != "" {
         local ++n

@@ -233,9 +233,7 @@ program define _mm_draw_html, sclass
         exit
     }
     * absolute path, so the link still resolves after the user changes
-    * directory.  Note the missing-file case also gets an absolute path:
-    * an earlier version only absolutised when the file existed, which left
-    * a relative path in the link on the one occasion it mattered.
+    * directory.  A file that does not exist yet gets an absolute path too.
     _mm_isabs `"`hf'"'
     local abs `"`r(path)'"'
     if !r(abs) local abs `"`c(pwd)'/`abs'"'

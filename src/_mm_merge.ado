@@ -14,21 +14,14 @@
 *! sorted, force, assert(), nolabel and nonotes are passed through byte for
 *! byte, and assert() therefore keeps Stata's own error behaviour.
 *!
-*! keep() is ALSO passed through, deliberately.  An earlier design stripped
-*! it, counted the categories, and applied the drop afterwards.  That is not
-*! transparent: on an m:1 merge with duplicate master keys, letting the
-*! using-only rows into the result changes how the key sort breaks ties, so
-*! the surviving rows come back in a different ORDER.  Measured on a 2,000
-*! row master: 1,962 of 2,000 rows landed at different positions, and the
-*! collapse(mean) downstream then differed in the low bits.  So the real
-*! merge does its own keep(), and the categories the user dropped are
-*! recovered from key-only scratch frames instead (skipped under nochecks,
-*! where they stay missing rather than being guessed).
+*! keep() is passed through too, so the real merge applies it and the rows
+*! that remain are in the order a plain run gives them.  (On an m:1 merge with
+*! duplicate master keys, using-only rows in the result change how the key
+*! sort orders tied rows.)  The categories that keep() drops are counted from
+*! key-only scratch frames; with nochecks they are left missing.
 *!
-*! One fidelity detail the indicator swap would otherwise break: merge
-*! refuses to overwrite an existing _merge (or generate()) variable with
-*! r(110), and generate(_mm_merge_tmp) would not, so that check is
-*! re-implemented here before the real merge runs.
+*! merge refuses to overwrite an existing _merge (or generate()) variable
+*! with r(110).  The same check runs here before the real merge.
 
 program define _mm_merge
     version 16

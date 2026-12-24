@@ -10,10 +10,9 @@
 *!
 *! r(path) is the path with a leading ~ expanded (unchanged otherwise).
 *!
-*! The UNC and root-relative forms were the ones that got missed: a path
-*! starting with a backslash looks relative to a test that only checks for a
-*! leading slash and a drive letter, so it was sent back through c(pwd) and
-*! came out as a path that opens nothing.
+*! A path that starts with a backslash is absolute on Windows, so the test
+*! covers the UNC and root-relative forms as well as a leading slash and a
+*! drive letter.
 
 program define _mm_isabs, rclass
     version 16

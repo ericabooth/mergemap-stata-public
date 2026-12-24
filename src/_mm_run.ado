@@ -55,9 +55,8 @@ end
 
 program define _mm_run_x, rclass
     version 16
-    * only the options run mode acts on: drawing options such as export()
-    * or saving() were once accepted here and silently did nothing, so
-    * they are refused now; draw the run's journal with mergemap draw
+    * only the options run mode acts on: drawing options such as export() or
+    * saving() are refused, because mergemap draw draws the run's journal
     syntax anything(name=files id="do-file list") [,                          ///
         out(string) EXAMPLEs(integer 0) noCHECKS warn(string) stop(string)    ///
         noFOLD noLEDger noRECEIPT DEBUG]
