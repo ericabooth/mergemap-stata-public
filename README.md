@@ -126,7 +126,7 @@ A run drawn horizontally wraps the boxes into rows of up to seven, with each do-
 
 ```stata
 mergemap draw                                            // Results window, or HTML if too big
-mergemap draw, export(png)  saving(figures/pipeline)     // a figure for a paper
+mergemap draw, export(png)  saving(figures/pipeline)     // a figure for a paper; the figures folder must exist
 mergemap draw, export(html) saving(pipeline.html)        // a self-contained page
 mergemap draw, export(mermaid) saving(pipeline)          // text GitHub renders itself
 ```
@@ -264,7 +264,7 @@ Worked examples exist for `full`, `left`, `inner`, `fanout`, `joinby`, `append`,
 The same diagram is available for your own joins: `mergemap detail #, draw` takes event `#` from your journal and draws its row pairing with the observed counts in place of the toy rows:
 
 ```
-event 4, drawn: merge m:1 county
+event 3, drawn: merge m:1 county
 
   master: 1,936 rows                   using: 42 rows
   key: county                          file: ../raw/county_key.dta
@@ -323,8 +323,8 @@ Here is a do-file with real problems in it: a many-to-many `joinby` that more th
 | flag | what it means |
 |---|---|
 | `!! m:m` | `merge m:m` is **not a join**. It pairs rows by position within the key, which depends on the order your data happen to be in. If you want all pairings use `joinby`; if you meant a lookup use `m:1`. |
-| `!! force` | `force` let a type mismatch through. The merge succeeded and the values may be wrong. |
-| `!! key type drift` | The key is stored differently on the two sides, e.g. `id: str6 vs long`. This is the quietest way a merge fails. |
+| `!! force` | `force` let a type mismatch through in a variable that both files have. The merge succeeded, and the using file's values of that variable became missing. |
+| `!! key type drift` | The key is stored differently on the two sides. If one side is a string and the other a number, as in `id: str6 vs long`, Stata stops the merge with error 106, even with `force`. If both are numbers (byte and long) or both are strings (str2 and str5), Stata widens the type and matches every row. |
 | `N master-only kept`, `N using-only kept` | Rows found no partner. This is often fine and sometimes the whole bug. |
 | `!! also saved by` | Two do-files write the same file. Whichever runs last wins, which is rarely what anyone intended. |
 | `!! stale` | A saved dataset is older than something it was built from, so it does not reflect the current code. `mergemap` only reports it; rebuilding is [`project`](https://ideas.repec.org/c/boc/bocode/s457685.html)'s job. |

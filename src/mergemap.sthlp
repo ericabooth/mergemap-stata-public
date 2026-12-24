@@ -486,8 +486,8 @@ when its files are already saved.{p_end}
 Both options belong to {cmd:mergemap run}: a scan counts no rows, so it takes
 neither. {opt stop()} has no default, so without it no threshold produces a
 {bf:stop}. One event is a {bf:stop} whatever the thresholds say: a
-{cmd:merge m:m} with {opt force}, which pairs rows by position and lets the key
-types disagree, so a run containing one always ends with r(9).{p_end}
+{cmd:merge m:m} with {opt force}, which pairs rows by position and lets the types of
+shared variables disagree, so a run containing one always ends with r(9).{p_end}
 
 {pstd}
 For a {cmd:merge}, the unmatched rows that count are the master-only rows.
@@ -761,7 +761,8 @@ know your key had duplicates, run {cmd:duplicates report} on it.{p_end}
 {phang}
 {bf:!! force} {space 2}{opt force} lets Stata push past a type mismatch, for example
 a variable stored as a string in one file and numeric in the other. The merge
-succeeds and the values may be wrong. Check the variable named in the flag.{p_end}
+succeeds, and the using file's values of that variable become missing. Check the
+variable named in the flag.{p_end}
 
 {phang}
 {bf:!! merge failed} {space 2}The pipeline stopped at this event, and the flag
@@ -783,9 +784,11 @@ rows from the result. The map shows the count in parentheses so you can see what
 left.{p_end}
 
 {phang}
-{bf:!! key type drift} {space 2}The key is stored differently on the two sides, for
-example {cmd:id: str6 vs long}. Stata will refuse the merge, or {opt force} will let it
-through and the match will be wrong. This is the quietest way a merge fails.{p_end}
+{bf:!! key type drift} {space 2}The key is stored differently on the two sides. If one
+side is a string and the other a number, for example {cmd:id: str6 vs long}, Stata stops the
+merge with error 106, even with {opt force}. If both sides are numbers
+({cmd:byte} and {cmd:long}) or both are strings ({cmd:str2} and {cmd:str5}), Stata widens the
+type and matches every row.{p_end}
 
 {phang}
 {bf:!! also saved by} {space 2}This {cmd:save} writes to a file that another
@@ -924,7 +927,7 @@ and {cmd:tests/runmode/sortstate.do}.{p_end}
 
 {synoptset 22 tabbed}{...}
 {p2col 5 22 26 2: Scalars}{p_end}
-{synopt:{cmd:r(N_events)}}number of events recorded{p_end}
+{synopt:{cmd:r(N_events)}}number of events recorded; after {cmd:run}, the counts in {cmd:r()} include every pass of a loop, which the receipt shows once{p_end}
 {synopt:{cmd:r(N_joins)}}number of joins{p_end}
 {synopt:{cmd:r(N_flags)}}number of flagged events{p_end}
 {synopt:{cmd:r(N_stop)}}number of events at severity {bf:stop}{p_end}
