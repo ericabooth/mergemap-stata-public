@@ -181,9 +181,8 @@ mm_assert `=(r(hit) == 1)' "the save is recorded"
 * ============================================================================
 mm_block 2 "compound quotes must not break the parser"
 * ============================================================================
-* Regression for the r(132) 'too few quotes' failure: a scanned line that
-* contains the compound-quote close sequence used to terminate the scanner's
-* own quoting early. Defensive guards like this are common in careful code.
+* A scanned line may contain the compound-quote close sequence, as guards
+* like the one below often do, and the scanner must read past it.
 capture erase p2.do
 file open fh using p2.do, write text replace
 * build   if `"$SOMEGLOBAL"' == "" {   without ever putting a bare quote
@@ -471,8 +470,7 @@ mm_assert `=(_rc == 0)' "clear leaves the journal FILE untouched"
 * ============================================================================
 mm_block 14 "mergemap demo can be run more than once"
 * ============================================================================
-* Reported from real use: the demo refused on every call after the first,
-* which turns the first command a new user types into an error.
+* The demo is the first command a new user types, so repeated calls must run.
 capture noisily mergemap demo, folder(dm14)
 mm_assert `=(_rc == 0)' "demo runs on a fresh folder"
 capture noisily mergemap demo, folder(dm14)
@@ -494,10 +492,9 @@ mm_assert `=(_rc == 0)' "and the user's file is left alone"
 * ============================================================================
 mm_block 15 "the open-diagram link never hands a URL to the platform"
 * ============================================================================
-* Reported from real use: clicking the link crashed Stata outright.  SMCL's
-* {browse} passes its target to the OS URL parser, and a file:// URL kills
-* Stata on macOS (NSURLComponents throws, abort()).  The link must be a
-* {stata ...} command link instead, and no file:// may reach the output.
+* SMCL's {browse} passes its target to the operating system's URL parser,
+* which does not accept a file:// address from Stata on macOS.  The link must
+* be a {stata ...} command link, and no file:// may reach the output.
 capture noisily mergemap demo, folder(dm15)
 capture log close L15
 log using dm15_draw.smcl, replace smcl name(L15) nomsg
@@ -934,11 +931,9 @@ mm_assert `=(_rc == 0)' "scan with a 0x22 (dquote) byte in the input header comp
 cd ..
 
 * ---- block 21: mergemap run hands back its results and its journal ------
-* v0.5.3 lost both: the run's r() never left the rclass wrapper, and the
-* rewriter's inner scan pointed MM_LASTJ at a tempfile that was erased when
-* the run returned, so a bare draw/list/detail/export after a run said
-* r(601). A key value holding a backtick also stopped the user's pipeline
-* with r(132) when it was printed as a top unmatched key.
+* After a run, r() holds the run's results, and a bare draw, list, detail, or
+* export reads the run's journal.  A key value may contain a backtick when it
+* is printed as a top unmatched key.
 mm_block 21 "mergemap run hands back its results and its journal"
 capture mkdir b21
 cd b21
