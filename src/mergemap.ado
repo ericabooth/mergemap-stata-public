@@ -2287,6 +2287,10 @@ program define _mm_receipt
             if `isrun' {
                 local ni = n_in[`r']
                 local no = n_out[`r']
+                * warn and stop print !!, as in the drawings
+                if inlist(severity[`r'], "warn", "stop") & `"`c9'"' != "" & strpos(`"`c9'"', "!!") == 0 {
+                    local c9 `"!! `c9'"'
+                }
             }
         }
         _mm_padr `"`c1'"' `wsq'

@@ -221,7 +221,7 @@ mergemap draw, export(png) saving(figures/pipeline) width(2400) replace
 
 `width()` applies to `export(png)` and to `export(svg)`, which writes the PNG alongside the SVG. With any other export, `draw` prints a note and ignores it. A value that is not a whole number from 400 to 8000 is an error, r(198).
 
-Inside a [`webdoc`](https://ideas.repec.org/c/boc/bocode/s458530.html) or [`webdoc2`](https://github.com/ericabooth/webdoc2-stata-public) report, add `embed`:
+Inside a [`webdoc`](https://ideas.repec.org/c/boc/bocode/s458209.html) or [`webdoc2`](https://github.com/ericabooth/webdoc2-stata-public) report, add `embed`:
 
 ```stata
 mergemap draw, export(html) saving(pipe_frag.html) embed details replace
