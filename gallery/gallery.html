@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="format-detection" content="telephone=no">
-<title>gallery.html</title>
+<title>mergemap gallery</title>
 <style>
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -384,12 +384,11 @@ document.addEventListener('DOMContentLoaded', function () {
 </head>
 <body>
 <style>:root { --wd-page-width: 1100px; }</style>
-<script>document.title = "mergemap gallery";</script>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
 <div class="container-fluid">
 <a class="navbar-brand" href="#">mergemap gallery</a>
 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
-<div class="collapse navbar-collapse" id="mainNavbar"><ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<div class="collapse navbar-collapse" id="mainNavbar"><ul class="navbar-nav flex-wrap me-auto mb-2 mb-lg-0">
 <li class="nav-item dropdown">
 <a class="nav-link dropdown-toggle" href="#" id="wdNavDD1" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sections</a>
 <ul class="dropdown-menu" aria-labelledby="wdNavDD1">
@@ -701,8 +700,8 @@ _mm_rendertext: gallery_scan.tsv -&gt; <span class="stres">g_map_td.mmd g_map_td
 <span class="stres">&gt; 0','primaryBorderColor':'#606060','lineColor':'#606060','secondaryColor':'#f4</span>
 <span class="stres">&gt; f4f4','tertiaryColor':'#fafafa','clusterBkg':'#fbfbfb','clusterBorder':'#b0b0</span>
 <span class="stres">&gt; b0','edgeLabelBackground':'#ffffff','titleColor':'#202020'}}}%%</span>
-<span class="stres">%% mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 24 Dec 2</span>
-<span class="stres">&gt; 026 10:27:15 - Stata 19.5 MP</span>
+<span class="stres">%% mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 25 Dec 2</span>
+<span class="stres">&gt; 026 10:42:09 - Stata 19.5 MP</span>
 <span class="stres">flowchart TD</span>
 <span class="stres">  accTitle: mergemap data-flow map of gallery_scan.tsv</span>
 <span class="stres">  accDescr {</span>
@@ -794,7 +793,7 @@ _mm_rendertext: gallery_scan.tsv -&gt; <span class="stres">g_map_td.mmd g_map_td
 <div style="background:#ffffff;border:1px solid #e4e4e4;border-radius:6px;padding:10px;margin:12px 0;overflow-x:auto;">
 <div class="mermaid" style="font-family:Helvetica, Arial, sans-serif;">
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Helvetica, Arial, sans-serif','fontSize':'14px','primaryColor':'#ffffff','primaryTextColor':'#202020','primaryBorderColor':'#606060','lineColor':'#606060','secondaryColor':'#f4f4f4','tertiaryColor':'#fafafa','clusterBkg':'#fbfbfb','clusterBorder':'#b0b0b0','edgeLabelBackground':'#ffffff','titleColor':'#202020'}}}%%
-%% mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 24 Dec 2026 10:27:15 - Stata 19.5 MP
+%% mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 25 Dec 2026 10:42:09 - Stata 19.5 MP
 flowchart TD
   accTitle: mergemap data-flow map of gallery_scan.tsv
   accDescr {
@@ -885,14 +884,14 @@ flowchart TD
 _mm_rendertext: gallery_scan.tsv -&gt; <span class="stres">g_map_tb.dot g_map_lr.dot</span>
 
 <span class="stinp">. type g_map_tb.dot</span>
-<span class="stres">// mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 24 Dec 2</span>
-<span class="stres">&gt; 026 10:27:15 - Stata 19.5 MP</span>
+<span class="stres">// mergemap _mm_rendertext 0.2.0 - journal gallery_scan.tsv - rendered 25 Dec 2</span>
+<span class="stres">&gt; 026 10:42:09 - Stata 19.5 MP</span>
 <span class="stres">// mergemap data-flow map of gallery_scan.tsv</span>
 <span class="stres">digraph mergemap {</span>
 <span class="stres">  rankdir=TB;</span>
 <span class="stres">  graph [fontname="Helvetica", fontsize=11, labeljust="l", labelloc="b", fontco</span>
 <span class="stres">&gt; lor="#707070", label="mergemap _mm_rendertext 0.2.0 - journal gallery_scan.ts</span>
-<span class="stres">&gt; v - rendered 24 Dec 2026 10:27:15 - Stata 19.5 MP"];</span>
+<span class="stres">&gt; v - rendered 25 Dec 2026 10:42:09 - Stata 19.5 MP"];</span>
 <span class="stres">  node  [shape=box, fontname="Helvetica", fontsize=10, color="#606060", fontcol</span>
 <span class="stres">&gt; or="#202020"];</span>
 <span class="stres">  edge  [fontname="Helvetica", fontsize=9, color="#606060", fontcolor="#202020"</span>
@@ -986,18 +985,18 @@ plus 4 flagged event(s) outside the joins.
   1 01_cars.do     13 save      cars_all.dta      74
   2 01_cars.do     16 use       cars_all.dta      74   produced by 01_cars.do
                                                        line 13
-  3 01_cars.do     17 keep if   carid &lt;= 37       37   removed 37 rows
+  3 01_cars.do     17 keep if   carid &lt;= 37       37   !! removed 37 rows
                                                        (50.0%), 37 remaining
   4 01_cars.do     18 save      cars_early.dta    37
   5 01_cars.do     20 use       cars_all.dta      74   produced by 01_cars.do
                                                        line 13
-  6 01_cars.do     21 keep if   carid &gt; 37        37   removed 37 rows
+  6 01_cars.do     21 keep if   carid &gt; 37        37   !! removed 37 rows
                                                        (50.0%), 37 remaining
   7 01_cars.do     22 save      cars_late.dta     37
   8 01_cars.do     25 use       cars_all.dta      74   produced by 01_cars.do
                                                        line 13
-  9 01_cars.do     26 drop if   missing(rep78)    69   removed 5 rows (6.8%),
-                                                       69 remaining
+  9 01_cars.do     26 drop if   missing(rep78)    69   !! removed 5 rows
+                                                       (6.8%), 69 remaining
  10 01_cars.do     27 collapse                     5
  11 01_cars.do     28 save      rep_lookup.dta     5
  12 01_cars.do     31 use       cars_all.dta      74   produced by 01_cars.do
@@ -1010,10 +1009,10 @@ plus 4 flagged event(s) outside the joins.
  16 02_join.do      4 use       cars_early.dta    37   produced by 01_cars.do
                                                        line 18
  17 02_join.do      7 append    cars_late.dta     74
- 18 02_join.do     10 merge m:1 rep_lookup.dta    74   5 master-only kept
+ 18 02_join.do     10 merge m:1 rep_lookup.dta    74   !! 5 master-only kept
  19 02_join.do     13 merge 1:1 price_...x.dta    74
- 20 02_join.do     17 drop if   missin..._mpg)    69   removed 5 rows (6.8%),
-                                                       69 remaining
+ 20 02_join.do     17 drop if   missin..._mpg)    69   !! removed 5 rows
+                                                       (6.8%), 69 remaining
  21 02_join.do     19 save      cars_j...d.dta    69
  22 03_report.do    5 keep      state ...n pop    50   removed 10 variables, 3
                                                        remaining

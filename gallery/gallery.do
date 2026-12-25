@@ -8,10 +8,8 @@
 * Author: Eric Booth
 *--------------------------------------------------------------------*
 
-wdinit gallery, replace
+wdinit gallery, replace title("mergemap gallery")
 wdwidth 1100px
-* the browser-tab title (webdoc's default is the file name)
-webdoc put <script>document.title = "mergemap gallery";</script>
 
 wdnavbar mergemap gallery
 wdnavdropdown Sections
