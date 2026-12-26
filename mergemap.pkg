@@ -3,11 +3,12 @@ d mergemap: map the merges, appends, and joins across a set of do-files
 d
 d mergemap reads a sequence of do-files and records every merge, append,
 d joinby, cross, frlink, and frget, with the filtering and reshaping steps
-d around them, in a journal file and a numbered receipt. By default it
-d does not run the do-files. mergemap run does, and adds match counts,
-d duplicate keys, the coverage of each side, and the most common unmatched
-d keys. The journal can be drawn in the Results window, as an HTML page,
-d as PNG or SVG graphs, or as mermaid or Graphviz DOT text.
+d around them, in a text file (the journal) and a numbered list in the
+d Results window. By default it does not run the do-files. mergemap run
+d does, and adds match counts, duplicate keys, the coverage of each side,
+d and the most common unmatched keys. The journal can be drawn in the
+d Results window, as an HTML page, as PNG or SVG graphs, or as mermaid or
+d Graphviz DOT text.
 d
 d Requires: Stata version 16
 d
