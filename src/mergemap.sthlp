@@ -921,7 +921,7 @@ pipeline, and every {cmd:sort}, {cmd:merge} or {cmd:collapse} you run after
 {cmd:mergemap run}, therefore order tied rows exactly as they would after a
 plain run. Run mode reads and sets the state through {cmd:c(sortrngstate)}
 where Stata has it, and through {cmd:query sortseed} and {cmd:set sortseed}
-otherwise; Stata 16.1 has only the second route, and it gives the same result.
+otherwise; Stata 16 has only the second route.
 If a Stata offered neither route, run mode would print a note when it starts,
 because tied rows could then come out in a different order than in a plain run
 and a {cmd:collapse} mean could differ in the last bits. {cmd:mergemap} draws no
