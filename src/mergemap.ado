@@ -169,7 +169,7 @@ program define _mm_main, rclass
         exit `rrc'
     }
     else if `"`sub'"' == "draw" {
-        _mm_draw `rest'
+        _mm_draw `macval(rest)'
         return add
         exit
     }
@@ -188,7 +188,7 @@ program define _mm_main, rclass
         exit
     }
     else if `"`sub'"' == "export" {
-        _mm_export `rest'
+        _mm_export `macval(rest)'
         return add
         exit
     }

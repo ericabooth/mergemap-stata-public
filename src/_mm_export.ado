@@ -20,6 +20,11 @@ program define _mm_export, rclass
     version 16
     syntax [anything(name=jspec)] [, Format(string) SAVing(string) replace ///
         PATHS(string) ROOT(string asis)]
+    _mm_isabs `"`macval(saving)'"' "" odd
+    if r(odd) {
+        di as err "mergemap export: saving() may not contain a backtick or a dollar sign followed by a letter"
+        exit 198
+    }
     local format = strlower("`format'")
     if "`format'" == "" {
         local lo = strlower(`"`saving'"')
@@ -50,8 +55,8 @@ program define _mm_export, rclass
         if strpos(`"`base'"', ".") == 0 local saving `"`saving'.`format'"'
     }
     * the journal is the input: never write the export over it
-    mata: st_local("own", strofreal(_mm_abs(st_local("saving")) == _mm_abs(st_local("jfile"))))
-    if `own' {
+    _mm_isabs `"`saving'"' `"`jfile'"' `replace'
+    if r(same) {
         di as err `"mergemap export: `saving' is the journal; give saving() another name"'
         exit 602
     }
@@ -212,32 +217,4 @@ program define _mm_xsheet
     }
     quietly putexcel save
     putexcel clear
-end
-
-version 16
-mata:
-// a file name as a full path in lower case, with ~ expanded and linked
-// folders resolved, so that two names of one file compare equal
-string scalar _mm_abs(string scalar f)
-{
-    string scalar old, d, b
-
-    old = pwd()
-    pathsplit(f, d, b)
-    if (d != "") {
-        if (d == "~" | substr(d, 1, 2) == "~/" | substr(d, 1, 2) == "~" + char(92)) {
-            if (_chdir("~") == 0) {
-                d = pathjoin(pwd(), "." + substr(d, 2, .))
-                (void) _chdir(old)
-            }
-        }
-        d = pathresolve(old, d)
-        if (_chdir(d) == 0) {
-            d = pwd()
-            (void) _chdir(old)
-        }
-    }
-    else d = old
-    return(strlower(pathresolve(d, b)))
-}
 end

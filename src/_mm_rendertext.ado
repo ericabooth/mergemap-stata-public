@@ -136,20 +136,20 @@ program define _mm_rendertext, sclass
     if inlist("`format'", "mermaid", "all") {
         if inlist("`layout'", "vertical", "both") {
             _rt_emit, nodes(`nodes') edges(`edges') fmt(mermaid) dir(TD) ///
-                out(`saving'_td.mmd) prov(`prov') acct(`acct') accd(`accd') ///
+                out(`"`saving'_td.mmd"') prov(`prov') acct(`acct') accd(`accd') ///
                 `replace'
             _rt_emit, nodes(`nodes') edges(`edges') fmt(mermaid) dir(TD) ///
-                out(`saving'_td.md) fence prov(`prov') acct(`acct') ///
+                out(`"`saving'_td.md"') fence prov(`prov') acct(`acct') ///
                 accd(`accd') title(mergemap: `jname' - mermaid, vertical) ///
                 `replace'
             local written "`written' `saving'_td.mmd `saving'_td.md"
         }
         if inlist("`layout'", "horizontal", "both") {
             _rt_emit, nodes(`nodes') edges(`edges') fmt(mermaid) dir(LR) ///
-                out(`saving'_lr.mmd) prov(`prov') acct(`acct') accd(`accd') ///
+                out(`"`saving'_lr.mmd"') prov(`prov') acct(`acct') accd(`accd') ///
                 `replace'
             _rt_emit, nodes(`nodes') edges(`edges') fmt(mermaid) dir(LR) ///
-                out(`saving'_lr.md) fence prov(`prov') acct(`acct') ///
+                out(`"`saving'_lr.md"') fence prov(`prov') acct(`acct') ///
                 accd(`accd') title(mergemap: `jname' - mermaid, horizontal) ///
                 `replace'
             local written "`written' `saving'_lr.mmd `saving'_lr.md"
@@ -160,9 +160,9 @@ program define _mm_rendertext, sclass
         frame create `rels' str64 lft str64 rgt str16 glyph str300 lab
         _rt_erbuild `jrn' `attrs' `rels'
         local eacc "keys and cardinality behind `jname'"
-        _rt_eremit, attrs(`attrs') rels(`rels') out(`saving'_er.mmd) ///
+        _rt_eremit, attrs(`attrs') rels(`rels') out(`"`saving'_er.mmd"') ///
             prov(`prov') acct(`eacc') accd(`accd') `replace'
-        _rt_eremit, attrs(`attrs') rels(`rels') out(`saving'_er.md) fence ///
+        _rt_eremit, attrs(`attrs') rels(`rels') out(`"`saving'_er.md"') fence ///
             prov(`prov') acct(`eacc') accd(`accd') ///
             title(mergemap: `jname' - mermaid, erDiagram) `replace'
         local written "`written' `saving'_er.mmd `saving'_er.md"
@@ -170,13 +170,13 @@ program define _mm_rendertext, sclass
     if inlist("`format'", "dot", "all") {
         if inlist("`layout'", "vertical", "both") {
             _rt_emit, nodes(`nodes') edges(`edges') fmt(dot) dir(TB) ///
-                out(`saving'_tb.dot) prov(`prov') acct(`acct') accd(`accd') ///
+                out(`"`saving'_tb.dot"') prov(`prov') acct(`acct') accd(`accd') ///
                 `replace'
             local written "`written' `saving'_tb.dot"
         }
         if inlist("`layout'", "horizontal", "both") {
             _rt_emit, nodes(`nodes') edges(`edges') fmt(dot) dir(LR) ///
-                out(`saving'_lr.dot) prov(`prov') acct(`acct') accd(`accd') ///
+                out(`"`saving'_lr.dot"') prov(`prov') acct(`acct') accd(`accd') ///
                 `replace'
             local written "`written' `saving'_lr.dot"
         }

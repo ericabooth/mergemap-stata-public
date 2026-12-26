@@ -16,8 +16,8 @@ program define _mm_draw, rclass
     * was not declared, and a declared [if] is checked against the data in
     * memory, where the journal is not.  _mm_jcut evaluates the expression
     * against the journal's own columns instead.
-    _mm_splitif `"`0'"'
-    local 0     `"`s(rest)'"'
+    _mm_splitif `"`macval(0)'"'
+    mata: st_local("0", st_global("s(rest)"))
     local ifexp `"`s(ifexp)'"'
     syntax [anything(name=jspec)] [, EXPort(string) SAVing(string)          ///
         STYLE(string) LAYout(string) WRAP(integer -1) MAXnodes(integer -1)  ///
@@ -26,6 +26,11 @@ program define _mm_draw, rclass
         PATHS(string) ROOT(string asis)                                     ///
         DETails EMBed ACCent(string) PAGE(string) WIDth(string) replace  ///
         NOOPen]
+    _mm_isabs `"`macval(saving)'"' "" odd
+    if r(odd) {
+        di as err "mergemap draw: saving() may not contain a backtick or a dollar sign followed by a letter"
+        exit 198
+    }
 
     * ---- which journal --------------------------------------------------
     gettoken w1 rest : jspec
@@ -61,6 +66,33 @@ program define _mm_draw, rclass
         di as err "mergemap draw: export() must be smcl, html, png, svg,"
         di as err "    mermaid, dot, erdiagram, or text"
         exit 198
+    }
+
+    * ---- the journal is the input: a drawing is never written over it --
+    local stub `"`saving'"'
+    if `"`stub'"' == "" local stub "mergemap_map"
+    local ends ""
+    if inlist("`export'", "smcl", "html")    local ends "html"
+    if inlist("`export'", "png", "svg")      local ends "png svg"
+    if inlist("`export'", "mermaid", "text") local ends "td.mmd td.md lr.mmd lr.md"
+    if inlist("`export'", "er", "text")      local ends "`ends' er.mmd er.md"
+    if inlist("`export'", "dot", "text")     local ends "`ends' tb.dot lr.dot"
+    foreach e of local ends {
+        local f `"`stub'_`e'"'
+        if inlist("`e'", "html", "png", "svg") {
+            local f `"`stub'"'
+            foreach x in html png svg {
+                if ("`e'" == "html") == ("`x'" == "html") &                 ///
+                    strlower(substr(`"`f'"', -strlen(".`x'"), .)) == ".`x'" ///
+                    local f = substr(`"`f'"', 1, strlen(`"`f'"') - strlen(".`x'"))
+            }
+            local f `"`f'.`e'"'
+        }
+        _mm_isabs `"`f'"' `"`jfile'"' `replace'
+        if r(same) {
+            di as err `"mergemap draw: `f' is the journal; give saving() another name"'
+            exit 602
+        }
     }
 
     * ---- width() of the PNG --------------------------------------------
@@ -259,9 +291,9 @@ end
 program define _mm_splitif, sclass
     args cmd
     sreturn clear
-    sreturn local rest  `"`cmd'"'
+    sreturn local rest  `"`macval(cmd)'"'
     sreturn local ifexp ""
-    local L = strlen(`"`cmd'"')
+    local L = strlen(`"`macval(cmd)'"')
     local i = 1
     local dq = 0
     local cq = 0
@@ -273,9 +305,9 @@ program define _mm_splitif, sclass
     * lone `" or "' there opens or closes a nesting level and the line
     * fails with "too few quotes".
     while `i' <= `L' {
-        local copen  = (substr(`"`cmd'"', `i', 2) == char(96) + char(34))
-        local cclose = (substr(`"`cmd'"', `i', 2) == char(34) + char(39))
-        local isdq   = (substr(`"`cmd'"', `i', 1) == char(34))
+        local copen  = (substr(`"`macval(cmd)'"', `i', 2) == char(96) + char(34))
+        local cclose = (substr(`"`macval(cmd)'"', `i', 2) == char(34) + char(39))
+        local isdq   = (substr(`"`macval(cmd)'"', `i', 1) == char(34))
         if !`dq' & `copen' {
             local ++cq
             local i = `i' + 2
@@ -292,31 +324,31 @@ program define _mm_splitif, sclass
             continue
         }
         if !`dq' & `cq' == 0 {
-            if substr(`"`cmd'"', `i', 1) == "(" local ++par
-            if substr(`"`cmd'"', `i', 1) == ")" local --par
-            if `par' <= 0 & substr(`"`cmd'"', `i', 1) == "," {
+            if substr(`"`macval(cmd)'"', `i', 1) == "(" local ++par
+            if substr(`"`macval(cmd)'"', `i', 1) == ")" local --par
+            if `par' <= 0 & substr(`"`macval(cmd)'"', `i', 1) == "," {
                 local comma = `i'
                 continue, break
             }
-            if `par' <= 0 & `ifpos' == 0 & substr(`"`cmd'"', `i', 2) == "if" {
-                local okb = (`i' == 1 | inlist(substr(`"`cmd'"', `i' - 1, 1), " ", char(9)))
-                local oka = (`i' + 2 > `L' | inlist(substr(`"`cmd'"', `i' + 2, 1), " ", char(9)))
+            if `par' <= 0 & `ifpos' == 0 & substr(`"`macval(cmd)'"', `i', 2) == "if" {
+                local okb = (`i' == 1 | inlist(substr(`"`macval(cmd)'"', `i' - 1, 1), " ", char(9)))
+                local oka = (`i' + 2 > `L' | inlist(substr(`"`macval(cmd)'"', `i' + 2, 1), " ", char(9)))
                 if `okb' & `oka' local ifpos = `i'
             }
         }
         local ++i
     }
     if `ifpos' == 0 exit
-    local head = substr(`"`cmd'"', 1, `ifpos' - 1)
+    local head = substr(`"`macval(cmd)'"', 1, `ifpos' - 1)
     if `comma' {
-        local ifexp = substr(`"`cmd'"', `ifpos' + 2, `comma' - `ifpos' - 2)
-        local tail  = substr(`"`cmd'"', `comma', .)
+        local ifexp = substr(`"`macval(cmd)'"', `ifpos' + 2, `comma' - `ifpos' - 2)
+        local tail  = substr(`"`macval(cmd)'"', `comma', .)
     }
     else {
-        local ifexp = substr(`"`cmd'"', `ifpos' + 2, .)
+        local ifexp = substr(`"`macval(cmd)'"', `ifpos' + 2, .)
         local tail ""
     }
-    local ifexp = strtrim(`"`ifexp'"')
-    sreturn local rest  `"`head'`tail'"'
-    sreturn local ifexp `"`ifexp'"'
+    local ifexp = strtrim(`"`macval(ifexp)'"')
+    sreturn local rest  `"`macval(head)'`macval(tail)'"'
+    sreturn local ifexp `"`macval(ifexp)'"'
 end
