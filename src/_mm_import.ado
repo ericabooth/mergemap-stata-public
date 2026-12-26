@@ -1,9 +1,10 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_import -- run-mode wrapper around import.  A source node whose file is
 *! not a .dta, so its dimensions are read from memory after the import rather
 *! than from "describe using".
 
 program define _mm_import
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -34,8 +35,9 @@ program define _mm_import
         }
     }
 
-    capture noisily import `0'
+    capture noisily _mm_tag go import `macval(0)'
     local rc = _rc
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(source) cmd(import)   ///
             subtype(`"`sub'"') usingfile(`"`ufd'"') result(work)             ///
@@ -56,5 +58,5 @@ program define _mm_import
             trim(string(`nout', "%20.0fc")) as txt " obs, " as res           ///
             "`kout'" as txt " vars"
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

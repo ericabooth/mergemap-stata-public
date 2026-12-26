@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
+{* *! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -245,8 +245,9 @@ match counts, and no duplicate-key checks.{p_end}
 {bf:Run mode} executes your do-files with instrumentation around each join and
 records what actually happened: observations in and out, the {cmd:_merge}
 breakdown, how many rows on each side repeat a key value already seen, and
-what share of each side found a partner. Your results are unchanged; the
-wrappers call the real commands and pass your options through untouched.{p_end}
+what share of each side found a partner. Your results are unchanged: the
+wrappers call the real commands with your options, under the version that your
+do-file sets, and {cmd:r()} and {cmd:_rc} are what a plain run leaves.{p_end}
 
 {pstd}
 Start with scan mode, which costs nothing and cannot break anything. Switch to
@@ -343,7 +344,7 @@ reading the map knows it is a selected view of the record rather than all of it:
 
 {pstd}
 {opt nofilters} hides every {cmd:keep} and {cmd:drop}; {opt norowfilters} hides
-only the row filters ({cmd:keep if}, {cmd:drop if}) and {opt novarfilters} only
+only the row filters ({cmd:keep} and {cmd:drop} with {cmd:if} or {cmd:in}) and {opt novarfilters} only
 the variable lists ({cmd:keep varlist}, {cmd:drop varlist}), so you can keep the
 steps that change the row count and lose the ones that only trim columns.
 {opt notempfiles} hides saves to, uses of, and joins against a tempfile, which
@@ -456,7 +457,7 @@ equivalent.{p_end}
 {dlgtab:What to write}
 
 {synoptset 26 tabbed}{...}
-{synopt :{opt out(filename)}}write the journal here; default {cmd:journal.tsv}{p_end}
+{synopt :{opt out(filename)}}write the journal here; default {cmd:journal.tsv}; replaces an earlier journal, and stops with r(602) if the file is anything else{p_end}
 {synopt :{opt noreceipt}}skip the receipt table{p_end}
 {synoptline}
 {p2colreset}{...}
@@ -528,7 +529,7 @@ is not compared with the thresholds.{p_end}
 {synopt :{opt noellipsis}}list a loop's first and last file on separate lines (Results window only){p_end}
 {synopt :{opt notrans:forms}}hide {cmd:reshape}, {cmd:collapse}, {cmd:contract} and friends{p_end}
 {synopt :{opt nofilters}}hide every {cmd:keep} and {cmd:drop}, on rows or variables{p_end}
-{synopt :{opt norow:filters}}hide {cmd:keep if} and {cmd:drop if} only{p_end}
+{synopt :{opt norow:filters}}hide {cmd:keep} and {cmd:drop} with {cmd:if} or {cmd:in} only{p_end}
 {synopt :{opt novar:filters}}hide {cmd:keep varlist} and {cmd:drop varlist} only{p_end}
 {synopt :{opt notemp:files}}hide saves to, uses of, and joins against tempfiles{p_end}
 {synopt :{opt joinsonly}}{opt notransforms} and {opt nofilters}: the joins and nothing else{p_end}
@@ -767,7 +768,9 @@ variable named in the flag.{p_end}
 
 {phang}
 {bf:!! merge failed} {space 2}The pipeline stopped at this event, and the flag
-includes Stata's error code. On a {cmd:1:1} or {cmd:m:1} merge the commonest
+includes Stata's error code. A failure that your do-file captured
+({cmd:capture drop} {it:x}) is a note that ends in {it:captured; the do-file went on}, and
+it does not count toward {cmd:r(N_stop)}. On a {cmd:1:1} or {cmd:m:1} merge the commonest
 cause is a key that is not actually unique on the side you declared unique;
 {cmd:duplicates report} on the key will show it. Run mode also records how many
 rows on each side repeat a key value already seen ({cmd:dup_master} and
@@ -877,6 +880,11 @@ mode resolves them.{p_end}
 The scanner matches command names in your source, so a join it never sees by name
 stays off the map. That covers a join performed inside a command you wrote
 yourself, and a join built up as text and then executed.{p_end}
+
+{phang2}
+A command on the same line as {cmd:if} or {cmd:else}
+({cmd:if _N > 5 drop in 1}) is not on the map and is not instrumented. Inside
+braces, on a line of its own, it is.{p_end}
 
 {phang2}
 A command behind a {cmd:by}, {cmd:bys}, {cmd:bysort} or {cmd:frame} {it:name}

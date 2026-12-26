@@ -1,9 +1,10 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_append -- run-mode wrapper around append.  append prints nothing, so
 *! the row counts on each side are read before and after and every option is
 *! passed through unchanged.
 
 program define _mm_append
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -49,8 +50,9 @@ program define _mm_append
 
     local nin = _N
     local kin = c(k)
-    capture noisily append `0'
+    capture noisily _mm_tag go append `macval(0)'
     local rc = _rc
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(join) cmd(append)     ///
             master(work) usingfile(`"`lbls'"') result(work) nin(`nin')       ///
@@ -81,5 +83,5 @@ program define _mm_append
             trim(string(`nout', "%20.0fc")) as txt " obs"
         if `"`flags'"' != "" di as txt "    " as res `"`flags'"'
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

@@ -1,10 +1,11 @@
-*! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see
 *! docs/JOURNAL_SCHEMA.md). Scan mode executes nothing.
 
 program define mergemap, rclass
+    local vv = _caller()
     version 16
 
     * ---- subcommand handling -------------------------------------------
@@ -67,6 +68,8 @@ program define mergemap, rclass
         * this state, if the run stopped before the pipeline started).
         * _mm_run brackets the pipeline the same way, so it also stays
         * transparent when it is called directly.
+        capture _return drop _mmrun0
+        capture _return hold _mmrun0
         _mm_srng get srs0 srk
         local srs1 `"`srs0'"'
         local 0 `"`rest'"'
@@ -110,23 +113,26 @@ program define mergemap, rclass
             * _mm_run's results are passed up even when the run stops (a
             * pipeline error, or the stop gate's r(9)), so r(N_stop) can gate.
             local prevj : copy global MM_LASTJ
-            capture noisily _mm_run `"`files'"', out(`"`out'"') `runopts'
+            * a do-file may cd, so the journal's place is settled here
+            _mm_isabs `"`out'"'
+            local jabs `"`r(path)'"'
+            if !r(abs) local jabs `"`c(pwd)'/`jabs'"'
+            local wd0 `"`c(pwd)'"'
+            capture _return restore _mmrun0
+            capture noisily version `vv': _mm_run `"`files'"', out(`"`out'"') `runopts'
             local rrc = _rc
             * _mm_run's last action set the randomizer to the state the
             * pipeline left; read it before anything else runs (the read
             * leaves r() alone, so return add still sees _mm_run's results)
             _mm_srng get srs1 srk
             return add
-            capture confirm file `"`out'"'
-            if !_rc {
-                * absolute, so a cd cannot point a bare draw elsewhere
-                _mm_isabs `"`out'"'
-                local jabs `"`r(path)'"'
-                if !r(abs) local jabs `"`c(pwd)'/`jabs'"'
-                global MM_LASTJ `"`jabs'"'
-            }
+            if `"`c(pwd)'"' != `"`wd0'"' return local journal `"`jabs'"'
+            capture confirm file `"`jabs'"'
+            * absolute, so a cd cannot point a bare draw elsewhere
+            if !_rc global MM_LASTJ `"`jabs'"'
             else global MM_LASTJ `"`prevj'"'
         }
+        capture _return drop _mmrun0
         _mm_srng set `srk' `srs1'
         exit `rrc'
     }
@@ -171,6 +177,7 @@ program define mergemap, rclass
         exit 198
     }
     if `"`out'"' == "" local out "journal.tsv"
+    _mm_outok `"`out'"'
 
     * ---- reset scan state ----
     global MM_SEQ = 0
@@ -227,6 +234,21 @@ program define mergemap, rclass
     return scalar N_flags  = `s_nflag'
     return scalar N_joins  = `s_njoin'
     return scalar N_events = `s_nev'
+end
+
+* ---------------- the journal may replace a journal and nothing else
+program define _mm_outok
+    args out
+    capture confirm file `"`out'"'
+    if _rc exit
+    tempname h
+    file open `h' using `"`out'"', read text
+    file read `h' line
+    file close `h'
+    if substr(`"`macval(line)'"', 1, 10) == "seq" + char(9) + "dofile" exit
+    if `"`macval(line)'"' == "" exit
+    di as err `"mergemap: out() names `out', which exists and is not a mergemap journal"'
+    exit 602
 end
 
 * ------------------------------------------------------- usage hint (B6)
@@ -729,6 +751,23 @@ program define _mm_process
                 local fbname = regexs(1)
             }
         }
+        * lines up to end that are not Stata commands: the rows after input,
+        * and the code after mata, python or java on a line of their own
+        local isblk = 0
+        if `"`w'"' != "" {
+            if strpos("input", `"`w'"') == 1 & strlen(`"`w'"') >= 3 local isblk = 1
+        }
+        if regexm(`"`s'"', "^(mata|python|java)[ ]*:?$") local isblk = 1
+        if `isblk' {
+            local j = `i'
+            local s2 ""
+            while `"`s2'"' != "end" & `j' < `to' {
+                local ++j
+                frame `frame': local s2 = strtrim(st[`j'])
+            }
+            local i = `j' + 1
+            continue
+        }
         if `isfblk' {
             global MM_STMT `"`s'"'
             _mm_nbraces
@@ -1226,7 +1265,7 @@ program define _mm_stmt
         local lvar `"`fname'"'
         if regexm(`"`optstr'"', "gen[a-z]*\(([^)]*)\)") local lvar = regexs(1)
         if `"`fname'"' != "" {
-            global MM_LINK_`lvar' `"`fname'"'
+            global MM_LINK_S `"$MM_LINK_S `lvar' `fname'"'
             local ufile "frame:`fname'"
         }
         if `"`optstr'"' != "" local opts `"`optstr'"'
@@ -1239,7 +1278,12 @@ program define _mm_stmt
         if regexm(`"`opts'"', "from\(([^)]*)\)") {
             local lvar = regexs(1)
             local fname ""
-            capture local fname : copy global MM_LINK_`lvar'
+            local links : copy global MM_LINK_S
+            while `"`links'"' != "" {
+                gettoken a links : links
+                gettoken b links : links
+                if `"`a'"' == `"`lvar'"' local fname `"`b'"'
+            }
             if `"`fname'"' != "" local ufile "frame:`fname'"
         }
     }

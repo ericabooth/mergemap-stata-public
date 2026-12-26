@@ -1,4 +1,4 @@
-*! version 0.5.5  09nov2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_jcut -- cut a journal down before a renderer reads it.
 *!
 *! One implementation behind every option that hides events or shortens the
@@ -115,14 +115,14 @@ program define _mm_jcut, sclass
             quietly replace mm_drop = 1 if class == "transform"
         }
         if "`rowfilters'" != "" {
-            quietly count if class == "filter" & subtype == "if" & !mm_drop
+            quietly count if class == "filter" & inlist(subtype, "if", "in") & !mm_drop
             local nrow = r(N)
-            quietly replace mm_drop = 1 if class == "filter" & subtype == "if"
+            quietly replace mm_drop = 1 if class == "filter" & inlist(subtype, "if", "in")
         }
         if "`varfilters'" != "" {
-            quietly count if class == "filter" & subtype != "if" & !mm_drop
+            quietly count if class == "filter" & !inlist(subtype, "if", "in") & !mm_drop
             local nvar = r(N)
-            quietly replace mm_drop = 1 if class == "filter" & subtype != "if"
+            quietly replace mm_drop = 1 if class == "filter" & !inlist(subtype, "if", "in")
         }
         if "`tempfiles'" != "" {
             quietly count if mm_tmp & !mm_drop

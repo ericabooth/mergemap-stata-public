@@ -1,4 +1,4 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_filter -- shared body of _mm_dropif and _mm_keepif.  Runs the real
 *! drop/keep verbatim and records the row (or variable) change.
 *! Input globals: MM_R_FCMD MM_R_FLINE MM_R_FDOF MM_R_FARG
@@ -19,13 +19,15 @@ program define _mm_filter
 
     local nin = _N
     local kin = c(k)
-    capture noisily `cmd' `0'
+    capture noisily _mm_tag go `cmd' `macval(0)'
     local rc = _rc
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(filter) cmd(`cmd')    ///
             subtype(`sub') master(work) result(work) nin(`nin') kin(`kin')   ///
             opts(`"`0'"') severity(stop)                                     ///
             flags(`"!! `cmd' failed with r(`rc') -- pipeline stopped here"')
+        capture _return restore _mmret
         exit `rc'
     }
     local nout = _N

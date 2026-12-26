@@ -1,4 +1,4 @@
-*! version 0.5.5  09nov2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_export -- the journal as a dataset, for your own auditing.  Count and
 *! percentage columns arrive numeric; text columns stay text.  The point is
 *! that the record of your joins is data like any other: keep the flagged
@@ -54,12 +54,16 @@ program define _mm_export, rclass
     * plain export excel fails the same way).  Such a workbook is built
     * under an ASCII temporary name and copied into place at the end.
     local xfinal `"`saving'"'
-    if "`format'" == "xlsx" & ustrlen(`"`saving'"') != strlen(`"`saving'"') {
+    * export excel without replace would add the sheets to an existing
+    * workbook, so an existing one is refused here
+    if "`format'" == "xlsx" & "`replace'" == "" {
         capture confirm file `"`xfinal'"'
-        if !_rc & "`replace'" == "" {
+        if !_rc {
             di as err `"mergemap export: file `xfinal' already exists; specify replace"'
             exit 602
         }
+    }
+    if "`format'" == "xlsx" & ustrlen(`"`saving'"') != strlen(`"`saving'"') {
         tempfile xtmp
         local saving `"`xtmp'.xlsx"'
     }
@@ -125,8 +129,8 @@ program define _mm_export, rclass
             frame copy _mmexp _mmexpf
             frame _mmexpf {
                 quietly keep if class == "filter"
-                quietly gen str9 kind = cond(subtype == "if", "rows", "variables")
-                label variable kind "rows (keep if / drop if) or variables (keep / drop varlist)"
+                quietly gen str9 kind = cond(inlist(subtype, "if", "in"), "rows", "variables")
+                label variable kind "rows (keep or drop with if or in) or variables (keep / drop varlist)"
                 quietly gen double removed = n_in - n_out
                 quietly gen double pct_removed = 100 * removed / n_in if n_in > 0
                 quietly replace removed = . if kind == "variables"

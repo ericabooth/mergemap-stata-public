@@ -1,8 +1,9 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_cross -- run-mode wrapper around cross, the unconditional cartesian
 *! product.  Row counts before and after make the multiplication explicit.
 
 program define _mm_cross
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -33,8 +34,9 @@ program define _mm_cross
     }
     local nin = _N
     local kin = c(k)
-    capture noisily cross `0'
+    capture noisily _mm_tag go cross `macval(0)'
     local rc = _rc
+    _mm_tag hold
     _mm_lbl , path(`"`ufd'"')
     local lbl : copy global MM_R_LBL
     if `rc' {
@@ -63,5 +65,5 @@ program define _mm_cross
             trim(string(`nu', "%20.0fc")) as txt " = " as res                ///
             trim(string(`nout', "%20.0fc")) as txt " obs"
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

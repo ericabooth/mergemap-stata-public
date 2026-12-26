@@ -1,10 +1,11 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_use -- run-mode wrapper around use.  Records the source node and its
 *! dimensions and then runs the real use, verbatim.  use is a built-in and
 *! cannot be shadowed, which is exactly why run mode rewrites the command
 *! word to a differently named ado instead of intercepting the name.
 
 program define _mm_use
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -42,8 +43,9 @@ program define _mm_use
         local ku = r(k)
     }
 
-    capture noisily use `0'
+    capture noisily _mm_tag go use `macval(0)'
     local rc = _rc
+    _mm_tag hold
     _mm_lbl , path(`"`ufd'"')
     local lbl  : copy global MM_R_LBL
     local prov : copy global MM_R_PROV
@@ -76,5 +78,5 @@ program define _mm_use
             trim(string(`nout', "%20.0fc")) as txt " obs, " as res      ///
             "`kout'" as txt " vars"
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

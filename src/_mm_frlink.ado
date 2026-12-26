@@ -1,9 +1,10 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_frlink -- run-mode wrapper around frlink.  frlink IS rclass, so the
 *! real command's r() is captured with "return add" immediately and handed
 *! back to the caller unchanged; r(unmatched) also feeds master coverage.
 
-program define _mm_frlink, rclass
+program define _mm_frlink
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -13,6 +14,8 @@ program define _mm_frlink, rclass
     local dof "."
     if "`mmf'" != "." & "`mmf'" != "" local dof : copy global MM_R_B`mmf'
     if `"`dof'"' == "" local dof "."
+    capture _return drop _mmret
+    capture _return hold _mmret
 
     global MM_R_ARG : copy local 0
     _mm_opt
@@ -40,8 +43,11 @@ program define _mm_frlink, rclass
     local kdrift "$MM_R_KDRIFT"
     local covu "$MM_R_COVU"
 
-    capture noisily frlink `0'
+    capture noisily _mm_tag go frlink `macval(0)'
     local rc = _rc
+    local unm = .
+    capture local unm = r(unmatched)
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(link) cmd(frlink)     ///
             subtype(`"`sub'"') keys(`"`keys'"') master(work)                 ///
@@ -49,16 +55,14 @@ program define _mm_frlink, rclass
             nusing(`nu') kusing(`ku') opts(`"`opts'"') severity(stop)        ///
             keytypes(`"`ktype'"')                                            ///
             flags(`"!! frlink failed with r(`rc') -- pipeline stopped here"')
+        capture _return restore _mmret
         exit `rc'
     }
-    local unm = .
-    capture local unm = r(unmatched)
-    return add
     * remember which frame this link variable points at, so that a later
     * frget from(lvar) can name the frame it pulled variables out of
     local lvar "`fname'"
     if regexm(`"`opts'"', "gen[a-z]*\(([^)]*)\)") local lvar = regexs(1)
-    if "`lvar'" != "" global MM_R_LINK_`lvar' "`fname'"
+    if "`lvar'" != "" global MM_R_LINKS "$MM_R_LINKS `lvar' `fname'"
 
     local nout = _N
     local kout = c(k)
@@ -94,4 +98,5 @@ program define _mm_frlink, rclass
         }
         if `"`flags'"' != "" di as txt "    " as res `"`flags'"'
     }
+    _mm_tag done
 end

@@ -1,10 +1,11 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_dropif -- run-mode wrapper around drop.  Filters are events because
 *! most row loss happens in a drop if, not in a merge; a
 *! diagram that omits them hands the blame to the wrong step.  Reported
 *! tidylog style: "removed 6,519 rows (3.1%), 203,115 remaining".
 
 program define _mm_dropif
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -18,5 +19,5 @@ program define _mm_dropif
     capture _return drop _mmret
     capture _return hold _mmret
     _mm_filter
-    capture _return restore _mmret
+    _mm_tag done
 end

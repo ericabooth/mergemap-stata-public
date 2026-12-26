@@ -1,4 +1,4 @@
-*! version 0.5.3  29aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_detail -- the full record of one journal event, printed as a ledger.
 *! With -draw- (synonym: teach), a join event is also diagrammed as a row
 *! pairing in the style of -mergemap sql-, built from ITS observed counts.
@@ -39,7 +39,9 @@ program define _mm_detail, rclass
             n_in k_in n_using k_using n_out k_out m1 m2 m3 m4 m5           ///
             dup_master dup_using force opts loop_n loop_first loop_last    ///
             severity keytypes cover_master cover_using flags {
-            local `v' = `v'[1]
+            * SMCL names for the dollar sign and the backtick, so that code in
+            * a condition is displayed and never expanded
+            local `v' = subinstr(subinstr(`v'[1], char(36), "{c S|}", .), char(96), "{c 'g}", .)
         }
     }
     frame drop _mmdet

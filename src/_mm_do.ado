@@ -1,4 +1,4 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_do -- run-mode wrapper around do/run of a literal file name.  The
 *! rewriter has already produced an instrumented copy of the child do-file
 *! and stamped its index into this call's marker, so the child is run from
@@ -8,6 +8,7 @@
 *! never changes it.
 
 program define _mm_do
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -18,6 +19,10 @@ program define _mm_do
     local dof "."
     if "`mmf'" != "." & "`mmf'" != "" local dof : copy global MM_R_B`mmf'
     if `"`dof'"' == "" local dof "."
+    local rc0 "$MM_R_RC0"
+    local vv  "$MM_R_VV"
+    capture _return drop _mmret
+    capture _return hold _mmret
 
     * marker extra field: d<child index> for do, r<child index> for run,
     * with "." in place of the index when the child could not be rewritten
@@ -26,7 +31,7 @@ program define _mm_do
     local cmd  = cond("`flav'" == "r", "run", "do")
 
     local 0 = strtrim(`"`0'"')
-    gettoken tgt args : 0
+    gettoken tgt args : 0, parse(" ,")
     local tgtd `"`tgt'"'
     if substr(`"`tgtd'"', 1, 1) == char(34) {
         local tgtd = substr(`"`tgtd'"', 2, strlen(`"`tgtd'"') - 2)
@@ -36,7 +41,13 @@ program define _mm_do
     local flags ""
     if "`kid'" != "" & "`kid'" != "." {
         local rw : copy global MM_R_R`kid'
-        if `"`rw'"' != "" local exec `"`rw'"'
+        * after a cd the same name can be another file, or none, so the
+        * instrumented copy stands in only for the file it was made from
+        local now `"`tgtd'"'
+        mata: st_local("now", pathresolve(pwd(), st_local("now") + ///
+            (pathsuffix(st_local("now")) == "" ? ".do" : "")))
+        local was : copy global MM_R_A`kid'
+        if `"`rw'"' != "" & `"`now'"' == `"`was'"' local exec `"`rw'"'
     }
     if `"`exec'"' == `"`tgt'"' local flags "child not instrumented"
 
@@ -46,10 +57,7 @@ program define _mm_do
         di as txt "mergemap: `cmd' " as res `"`tgtd'"' as txt                ///
             "   (`dof' line `mml')"
     }
-    if "`cmd'" == "run" {
-        run `"`exec'"' `args'
-    }
-    else {
-        do `"`exec'"' `args'
-    }
+    capture _return restore _mmret
+    capture error `rc0'
+    version `vv': `cmd' `"`exec'"' `macval(args)'
 end

@@ -1,10 +1,11 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_save -- run-mode wrapper around save.  Records the sink node, whether
 *! the path is being created or overwritten (lifecycle), and
 *! registers the path so that a later use of the same file -- a tempfile in
 *! particular -- can name its producer.
 
 program define _mm_save
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -38,8 +39,9 @@ program define _mm_save
 
     local nin = _N
     local kin = c(k)
-    capture noisily save `0'
+    capture noisily _mm_tag go save `macval(0)'
     local rc = _rc
+    _mm_tag hold
     _mm_lbl , path(`"`pdta'"')
     local lbl : copy global MM_R_LBL
     if `rc' {
@@ -68,5 +70,5 @@ program define _mm_save
             trim(string(`nin', "%20.0fc")) as txt " obs, " as res            ///
             "`kin'" as txt " vars"
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

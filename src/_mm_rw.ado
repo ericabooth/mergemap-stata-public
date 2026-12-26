@@ -1,4 +1,4 @@
-*! version 0.5.9  24dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rw -- source-to-source rewriter for mergemap run.
 *!
 *! The tokenizer is NOT re-implemented here.  The scanner is called first and
@@ -106,6 +106,12 @@ program define _mm_rw
                         }
                     }
                 }
+            }
+        }
+        * macro drop _all would remove the run's own globals
+        if !`hit' & strpos(`"`line'"', "mac") {
+            if ustrregexm(`"`line'"', "^(\s*((qui|quiet|quietly|cap|capt|captu|captur|capture|n|no|noi|nois|noisi|noisil|noisily)\s+)*)(macr?o?\s+dro?p?\s.*)$") {
+                local line = ustrregexs(1) + "_mm_tag keep " + ustrregexs(4)
             }
         }
         file write `wh' (subinstr(subinstr(subinstr(`"`line'"',    ///
@@ -319,7 +325,8 @@ program define _mm_rwtok
                     if `"`tok'"' == "`a'" local ok = 1
                 }
                 if `ok' {
-                    local new = substr(`"`line'"', 1, `st' - 1) + "`wrap' `tag'" ///
+                    * the space keeps a comma that follows out of the marker
+                    local new = substr(`"`line'"', 1, `st' - 1) + "`wrap' `tag' " ///
                         + substr(`"`line'"', `i', .)
                     global MM_R_LINE : copy local new
                     global MM_R_HIT "1"

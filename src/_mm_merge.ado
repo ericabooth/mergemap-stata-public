@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_merge -- run-mode wrapper around merge.  Transparent by construction.
 *!
 *! No log is opened anywhere.  Stata caps simultaneous logs at five and
@@ -24,6 +24,7 @@
 *! with r(110).  The same check runs here before the real merge.
 
 program define _mm_merge
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -41,6 +42,7 @@ program define _mm_merge
     _mm_opt
     local body  : copy global MM_R_BODY
     local opts  : copy global MM_R_OPTS
+    if `"`opts'"' == "" local opts "."
     local rest  : copy global MM_R_OREST
     local okeep : copy global MM_R_OKEEP
     local ogen  : copy global MM_R_OGEN
@@ -50,12 +52,45 @@ program define _mm_merge
     local orepl   "$MM_R_OREPL"
 
     gettoken sub body2 : body
+    * the syntax of Stata 10 and earlier names no cardinality; it runs as
+    * written, and the event has the row counts but no match counts
+    if !inlist(`"`sub'"', "1:1", "1:m", "m:1", "m:m") {
+        _mm_using
+        local uf : copy global MM_R_UFD
+        _mm_lbl , path(`"`uf'"')
+        local ulbl : copy global MM_R_LBL
+        local keys : copy global MM_R_KEYS
+        local nin = _N
+        local kin = c(k)
+        capture noisily _mm_tag go merge `macval(0)'
+        local rc = _rc
+        _mm_tag hold
+        local sev "note"
+        local fl "merge without 1:1, m:1, 1:m or m:m, run unchanged, match counts not recorded"
+        if `rc' {
+            local sev "stop"
+            local fl "!! merge failed with r(`rc') -- pipeline stopped here"
+        }
+        _mm_post , dofile(`"`dof'"') line(`mml') class(join) cmd(merge)      ///
+            keys(`"`keys'"') master(work) usingfile(`"`ulbl'"') result(work) ///
+            nin(`nin') kin(`kin') nout(`=_N') kout(`=c(k)')                  ///
+            opts(`"`opts'"') severity(`sev') flags(`"`fl'"')
+        if "$MM_R_NOLED" == "" {
+            di as txt "mergemap: merge `keys' using " as res `"`ulbl'"' as txt ///
+                "   (`dof' line `mml')" _n "    " as res `"`fl'"'
+        }
+        if `rc' {
+            capture _return restore _mmret
+            exit `rc'
+        }
+        _mm_tag done
+        exit
+    }
     global MM_R_ARG : copy local body2
     _mm_using
     local keys  : copy global MM_R_KEYS
     local uf    : copy global MM_R_UF
     local ufd   : copy global MM_R_UFD
-    if `"`opts'"' == "" local opts "."
     * Journal label for the using file.  _mm_lbl turns a path under c(tmpdir)
     * into tempfile:<name>, which is how use, append, joinby and cross already
     * record a tempfile; without this the merge row carried the raw
@@ -121,14 +156,14 @@ program define _mm_merge
     local target ""
     if "`onogen'" == "0" {
         local target = cond(`"`ogen'"' == "", "_merge", `"`ogen'"')
-        capture confirm variable `target'
+        capture confirm variable `target', exact
         if !_rc {
             di as err "variable `target' already defined"
             capture _return restore _mmret
             exit 110
         }
     }
-    capture confirm variable _mm_merge_tmp
+    capture confirm variable _mm_merge_tmp, exact
     if !_rc {
         di as err "_mm_merge_tmp is reserved by mergemap run and already exists"
         capture _return restore _mmret
@@ -136,10 +171,11 @@ program define _mm_merge
     }
 
     * ---------------- run the real merge, keep() and all ------------------
-    local rcmd `"merge `sub' `keys' using `uf'"'
-    local rcmd `"`rcmd', `rest' generate(_mm_merge_tmp) noreport"'
-    capture noisily `rcmd'
+    local rcmd `"merge `sub' `keys' using `macval(uf)'"'
+    local rcmd `"`macval(rcmd)', `macval(rest)' generate(_mm_merge_tmp) noreport"'
+    capture noisily _mm_tag go `macval(rcmd)'
     local rc = _rc
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(join) cmd(merge)      ///
             subtype(`"`sub'"') keys(`"`keys'"') master(work)                 ///
@@ -148,6 +184,13 @@ program define _mm_merge
             dupusing(`dupu') force(`oforce') opts(`"`opts'"')                ///
             severity(stop) keytypes(`"`ktype'"')                             ///
             flags(`"!! merge failed with r(`rc') -- pipeline stopped here"')
+        * a failed assert() leaves the merged data in memory with its
+        * indicator, under the name the user asked for
+        capture confirm variable _mm_merge_tmp, exact
+        if !_rc {
+            if "`onogen'" == "1" qui drop _mm_merge_tmp
+            else rename _mm_merge_tmp `target'
+        }
         capture _return restore _mmret
         exit `rc'
     }
@@ -168,6 +211,24 @@ program define _mm_merge
         if !strpos(" `kept' ", " 3 ") {
             local m3 = `covmn'
             if "`sub'" == "1:m" local m3 = `covun'
+        }
+        * m:m pairs rows by position, so the key sets do not give its count
+        if "`sub'" == "m:m" & !strpos(" `kept' ", " 3 ") local m3 "."
+        * under update the matched rows split into 3, 4 and 5; what keep()
+        * removed is known when it is one of the three, by subtraction
+        if "`oupd'" == "1" & "`sub'" != "m:m" {
+            local tot = `covmn'
+            if "`sub'" == "1:m" local tot = `covun'
+            local out3 ""
+            foreach j in 3 4 5 {
+                if strpos(" `kept' ", " `j' ") local tot = `tot' - `m`j''
+                else {
+                    local out3 "`out3' `j'"
+                    local m`j' "."
+                }
+            }
+            local out3 = strtrim("`out3'")
+            if strlen("`out3'") == 1 local m`out3' = `tot'
         }
     }
     * _merge 4 and 5 exist only under update, so a keep() that removed them
@@ -334,11 +395,13 @@ program define _mm_merge
     }
 
     * ---------------- hand the indicator variable over --------------------
+    * merge leaves _rc as the line before it left it
+    global MM_R_RC1 "$MM_R_RC0"
     if "`onogen'" == "1" {
         qui drop _mm_merge_tmp
     }
     else {
         rename _mm_merge_tmp `target'
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

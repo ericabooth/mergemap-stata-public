@@ -6,7 +6,7 @@ d joinby, cross, frlink and frget in them, together with the reshaping and
 d filtering steps around them.  By default it executes nothing: it reads the
 d code the way you would read it and prints a numbered receipt of what it
 d found.  Run mode executes the do-files with instrumentation and adds what
-d actually happened -- observed cardinality, duplicate keys, the _merge
+d happened: observed cardinality, duplicate keys, the _merge
 d breakdown, coverage on each side, and the most common unmatched keys.
 d
 d It answers one question: how did this dataset get built?  Useful when you
@@ -25,7 +25,7 @@ d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: email eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261226
+d Distribution-Date: 20261227
 f src/mergemap.sthlp
 f src/mergemap.ado
 f tests/mergemap_pkgtest.do

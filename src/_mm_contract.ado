@@ -1,9 +1,10 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_contract -- run-mode wrapper around contract.  Transform events carry the
 *! row and variable counts on either side, so the diagram can show where the
 *! shape of the data changed.  The real command is run verbatim.
 
 program define _mm_contract
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -30,8 +31,9 @@ program define _mm_contract
 
     local nin = _N
     local kin = c(k)
-    capture noisily contract `0'
+    capture noisily _mm_tag go contract `macval(0)'
     local rc = _rc
+    _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(transform)             ///
             cmd(contract) subtype(`"`sub'"') keys(`"`keys'"') master(work)       ///
@@ -58,5 +60,5 @@ program define _mm_contract
             as res "`kout'"
         if `"`flags'"' != "" di as txt "    " as res `"`flags'"'
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

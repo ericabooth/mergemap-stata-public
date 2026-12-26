@@ -1,4 +1,4 @@
-*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_run -- instrumented execution for mergemap.
 *!
 *! Called by mergemap as:
@@ -34,21 +34,36 @@
 *! exactly as the plain pipeline does.
 
 program define _mm_run, rclass
+    local vv = _caller()
     version 16
+    * the first do-file sees the r() that the user left
+    capture _return drop _mmrun
+    capture _return hold _mmrun
     * the state before run mode sorts anything; _mm_run_x reads it from the
     * globals and stores the post-pipeline state in MM_SRNG1
     _mm_srng get srs0 srk
     global MM_SRNG0 `"`srs0'"'
     global MM_SRNGK "`srk'"
     global MM_SRNG1 ""
+    global MM_SRNGV "`vv'"
     capture noisily _mm_run_x `macval(0)'
     local rc = _rc
     return add
+    * an error before the pipeline starts leaves the scanner's frame and the
+    * folder of instrumented copies behind; both go here
+    if `"$MM_R_TMP"' != "" {
+        _mm_run_tidy
+        _mm_rclear
+        forvalues i = 1/9 {
+            capture frame drop _mm_l`i'
+        }
+    }
     * after an error before the pipeline ran, MM_SRNG1 is empty and the
     * state read above is the one to set back
     local srs1 : copy global MM_SRNG1
     if `"`srs1'"' == "" local srs1 `"`srs0'"'
-    capture macro drop MM_SRNG0 MM_SRNGK MM_SRNG1
+    capture _return drop _mmrun
+    capture macro drop MM_SRNG0 MM_SRNGK MM_SRNG1 MM_SRNGV
     _mm_srng set `srk' `srs1'
     exit `rc'
 end
@@ -62,6 +77,23 @@ program define _mm_run_x, rclass
         noFOLD noLEDger noRECEIPT DEBUG]
 
     if `"`out'"' == "" local out "journal.tsv"
+    * the pipeline runs under the version of the caller, as a plain do would
+    local vv "$MM_SRNGV"
+    * a do-file may cd, so the journal is written by its full path; it may
+    * replace an earlier journal, and nothing else
+    mata: st_local("jrn", pathresolve(pwd(), st_local("out")))
+    capture confirm file `"`jrn'"'
+    if !_rc {
+        tempname oh
+        file open `oh' using `"`jrn'"', read text
+        file read `oh' line
+        file close `oh'
+        if substr(`"`macval(line)'"', 1, 10) != "seq" + char(9) + "dofile" & ///
+            `"`macval(line)'"' != "" {
+            di as err `"mergemap: out() names `out', which exists and is not a mergemap journal"'
+            exit 602
+        }
+    }
 
     * the rewritten do-files call the wrappers by name, so fail early and
     * plainly if the package was installed without them
@@ -150,7 +182,6 @@ program define _mm_run_x, rclass
             capture confirm file `"`ff'.do"'
             if _rc {
                 di as err `"mergemap run: file `ff' not found"'
-                _mm_rclear
                 exit 601
             }
             local ff `"`ff'.do"'
@@ -176,7 +207,7 @@ program define _mm_run_x, rclass
     * ---------------- open the journal with the v2 header -----------------
     tempname jh
     capture file close `jh'
-    quietly file open `jh' using `"`out'"', write text replace
+    quietly file open `jh' using `"`jrn'"', write text replace
     file write `jh' "seq" _tab "dofile" _tab "line" _tab "class" _tab "cmd" _tab  ///
         "subtype" _tab "keys" _tab "master" _tab "usingfile" _tab "result" _tab   ///
         "n_in" _tab "k_in" _tab "n_using" _tab "k_using" _tab "n_out" _tab        ///
@@ -186,7 +217,7 @@ program define _mm_run_x, rclass
         "keytypes" _tab "cover_master" _tab "cover_using" _tab "lifecycle" _tab   ///
         "flags" _n
     file close `jh'
-    global MM_R_JRN : copy local out
+    global MM_R_JRN : copy local jrn
 
     * ---------------- run the instrumented copies -------------------------
     di as txt _newline "mergemap run: executing " as res `"`disp'"' as txt   ///
@@ -214,11 +245,15 @@ program define _mm_run_x, rclass
     * the user's state, set back immediately before the pipeline's first
     * command, so the scanner's sorts above leave no trace in the pipeline
     _mm_srng set $MM_SRNGK $MM_SRNG0
+    capture _return restore _mmrun
     local rc = 0
-    forvalues i = 1/`top' {
-        if `rc' continue
+    * while, and not forvalues: a macro drop _all in a do-file ends a
+    * forvalues or foreach loop that is under way
+    local i = 0
+    while `i' < `top' & `rc' == 0 {
+        local ++i
         local exec : copy global MM_R_R`i'
-        capture noisily do `"`exec'"'
+        capture noisily version `vv': do `"`exec'"'
         local rc = _rc
     }
     * the pipeline's last command has run, so read the state it left before
@@ -227,9 +262,17 @@ program define _mm_run_x, rclass
     _mm_srng get srs1 srk1
     global MM_SRNG1 `"`srs1'"'
 
+    * ---------------- failures that the do-files captured ----------------
+    * a wrapper cannot see a capture in front of it, so it records every
+    * failure as the end of the pipeline.  If the pipeline went on, the
+    * failure was captured, and the event is a note.
+    if $MM_R_NSTOP > 0 {
+        capture mata: _mm_recap(st_global("MM_R_JRN"), strtoreal(st_local("rc")))
+    }
+
     * ---------------- collapse repeated loop events -----------------------
     if "`fold'" == "" & `rc' == 0 {
-        capture _mm_fold , journal(`"`out'"')
+        capture _mm_fold , journal(`"`jrn'"')
     }
 
     * ---------------- headline, receipt, returns --------------------------
@@ -252,7 +295,7 @@ program define _mm_run_x, rclass
             "journal holds every event up to the failure"
     }
     if "`receipt'" != "noreceipt" & `nev' > 0 {
-        capture noisily mergemap receipt `"`out'"'
+        capture noisily mergemap receipt `"`jrn'"'
     }
 
     return local tmpdir   `"$MM_R_TMP"'
@@ -265,14 +308,7 @@ program define _mm_run_x, rclass
     return scalar N_stop   = `nst'
 
     * ---------------- tidy up --------------------------------------------
-    if "`debug'" == "" {
-        forvalues i = 1/$MM_R_NF {
-            local p : copy global MM_R_R`i'
-            capture erase `"`p'"'
-            capture rmdir `"$MM_R_TMP/`i'"'
-        }
-        capture rmdir `"$MM_R_TMP"'
-    }
+    if "`debug'" == "" _mm_run_tidy
     else {
         di as txt "mergemap run: instrumented copies kept in " as res "$MM_R_TMP"
     }
@@ -283,4 +319,56 @@ program define _mm_run_x, rclass
         di as err "mergemap run: `nst' event(s) breached the stop threshold"
         exit 9
     }
+end
+
+program define _mm_run_tidy
+    forvalues i = 1/$MM_R_NF {
+        local p : copy global MM_R_R`i'
+        capture erase `"`p'"'
+        capture rmdir `"$MM_R_TMP/`i'"'
+    }
+    capture rmdir `"$MM_R_TMP"'
+end
+
+version 16
+mata:
+void _mm_recap(string scalar path, real scalar rc)
+{
+    string colvector   L
+    string scalar      fl, tail, tab, head
+    real scalar        i, j, p, q, r, n
+    L    = cat(path)
+    tab  = char(9)
+    tail = " -- pipeline stopped here"
+    n    = 0
+    for (i = 2; i <= rows(L); i++) {
+        q  = strrpos(L[i], tab)
+        fl = substr(L[i], q + 1, .)
+        if (substr(fl, 1, 3) != "!! ") continue
+        if (substr(fl, -strlen(tail), .) != tail) continue
+        p = strrpos(fl, " failed with r(")
+        if (p == 0) continue
+        r = strtoreal(substr(fl, p + 15, strrpos(fl, ")") - p - 15))
+        if (i == rows(L) & rc != 0 & r == rc) continue
+        fl = substr(fl, 4, strlen(fl) - 3 - strlen(tail)) +
+            ", captured; the do-file went on"
+        /* severity is column 29 of 34: five tabs before the flags column */
+        head = substr(L[i], 1, q - 1)
+        for (j = 1; j <= 4; j++) {
+            q    = strrpos(head, tab)
+            fl   = substr(head, q + 1, .) + tab + fl
+            head = substr(head, 1, q - 1)
+        }
+        q    = strrpos(head, tab)
+        L[i] = substr(head, 1, q) + "note" + tab + fl
+        n++
+    }
+    if (n == 0) return
+    unlink(path)
+    p = fopen(path, "w")
+    for (i = 1; i <= rows(L); i++) fput(p, L[i])
+    fclose(p)
+    st_global("MM_R_NSTOP", strofreal(strtoreal(st_global("MM_R_NSTOP")) - n))
+    st_global("MM_R_NFLAG", strofreal(strtoreal(st_global("MM_R_NFLAG")) - n))
+}
 end

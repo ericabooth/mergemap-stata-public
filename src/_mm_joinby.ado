@@ -1,10 +1,11 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_joinby -- run-mode wrapper around joinby, the true many-to-many join.
 *! joinby prints nothing, so coverage is computed from key-only scratch
 *! frames (skipped under nochecks) and the fan-out is read from the row
 *! counts on either side.
 
 program define _mm_joinby
+    global MM_R_VV = _caller()
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -40,8 +41,9 @@ program define _mm_joinby
     local covm "$MM_R_COVM"
     local covu "$MM_R_COVU"
 
-    capture noisily joinby `0'
+    capture noisily _mm_tag go joinby `macval(0)'
     local rc = _rc
+    _mm_tag hold
     _mm_lbl , path(`"`ufd'"')
     local lbl : copy global MM_R_LBL
     if `rc' {
@@ -88,5 +90,5 @@ program define _mm_joinby
         }
         if `"`flags'"' != "" di as txt "    " as res `"`flags'"'
     }
-    capture _return restore _mmret
+    _mm_tag done
 end

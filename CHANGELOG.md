@@ -1,5 +1,22 @@
 # mergemap changelog
 
+## 0.5.10 (2026-12-27)
+
+- In run mode a do-file runs under the version that a plain `do` would give it,
+  and `r()` and `_rc` after an instrumented command are the ones a plain run
+  leaves. A do-file may also use `macro drop _all` and `cd`.
+- A failure that a do-file captures (`capture drop _merge`) is a note in the
+  journal of a run and does not count toward `r(N_stop)`.
+- A `merge` in the syntax of Stata 10 and earlier runs unchanged and is recorded
+  with its row counts.
+- For `merge, update` with `keep()`, the count of matched rows leaves out the
+  updated rows. Counts that cannot be known are left missing.
+- The scanner passes over the rows of `input` and the code of `mata`, `python`,
+  and `java` blocks.
+- `norowfilters` also hides `keep in` and `drop in`.
+- `out()` writes over an earlier journal and no other file, and
+  `mergemap export` to an existing workbook needs `replace`.
+
 ## 0.5.9 (2026-12-24)
 
 - `mergemap run` passes Stata's `export delimited` and `export excel` lines
