@@ -1,4 +1,4 @@
-*! version 0.5.6  10nov2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_pfx -- run-mode stand-in for a recognised command behind a by:,
 *! bysort: or frame: prefix.
 *!
@@ -49,6 +49,7 @@ program define _mm_pfx
             _n "    " as res "not instrumented; it runs unchanged"
     }
     capture _return restore _mmret
+    capture error $MM_R_RC0
 
     version `vv': `macval(0)'
 end

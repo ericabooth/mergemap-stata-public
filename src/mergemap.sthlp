@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
+{* *! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -470,7 +470,7 @@ joins yourself, or reprint the table with {cmd:mergemap receipt}.{p_end}
 {dlgtab:When to flag unmatched rows}
 
 {synoptset 26 tabbed}{...}
-{synopt :{opt warn(#)}}mark an event {bf:warn} when this many rows or more are unmatched, or removed by a filter{p_end}
+{synopt :{opt warn(#)}}mark an event {bf:warn} when this many rows or more are unmatched, or removed by a filter; {cmd:warn(0)} marks nothing{p_end}
 {synopt :{opt stop(#)}}mark it {bf:stop}, and return an error, at this many or more{p_end}
 {synoptline}
 {p2colreset}{...}
@@ -585,8 +585,8 @@ them.{p_end}
 
 {pstd}
 Running {cmd:mergemap demo} a second time refreshes the example in place, so you
-can retype it as often as you like. If the folder contains anything {cmd:mergemap}
-did not write, it stops and leaves your files alone; {opt replace} proceeds
+can retype it as often as you like. An existing folder without the demo's own
+do-files stops it with r(602), and nothing is written; {opt replace} proceeds
 anyway. The demo's diagram is too large for the Results window, so it is
 written to {cmd:demo_map.html} in the same folder.{p_end}
 
@@ -905,7 +905,9 @@ contains the data, so the map draws them as steps on the working data.
 command names, keeping your line numbers. It does not alter your files. Lines
 with {cmd:export}, {cmd:sysuse}, {cmd:webuse}, {cmd:saveold}, {cmd:preserve} or
 {cmd:restore} run unchanged and are not in the journal of a run; a scan lists
-them. If a do-file uses {cmd:#delimit ;}, the scan is best-effort and says so.{p_end}
+them. If a do-file uses {cmd:#delimit ;}, the scan is best-effort and says so.
+The journal of a run ends at a {cmd:macro drop _all} that shares its line with
+another command, such as {cmd:if}; on a line of its own it ends nothing.{p_end}
 
 {phang2}
 Do not nest {cmd:mergemap run} inside {cmd:webdoc do}. Both take control of how a

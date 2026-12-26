@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_run -- instrumented execution for mergemap.
 *!
 *! Called by mergemap as:
@@ -49,14 +49,11 @@ program define _mm_run, rclass
     capture noisily _mm_run_x `macval(0)'
     local rc = _rc
     return add
-    * an error before the pipeline starts leaves the scanner's frame and the
-    * folder of instrumented copies behind; both go here
+    * an error before the pipeline starts leaves the folder of instrumented
+    * copies behind; it goes here
     if `"$MM_R_TMP"' != "" {
         _mm_run_tidy
         _mm_rclear
-        forvalues i = 1/9 {
-            capture frame drop _mm_l`i'
-        }
     }
     * after an error before the pipeline ran, MM_SRNG1 is empty and the
     * state read above is the one to set back
@@ -145,11 +142,20 @@ program define _mm_run_x, rclass
             di as err "mergemap run: stop() must be a count or a 0-1 fraction"
             exit 198
         }
+        if `stop' <= 0 {
+            di as err "mergemap run: stop() must be a count of 1 or more, or a share above 0 and below 1;"
+            di as err "    stop(1) stops at one row"
+            exit 198
+        }
     }
     if "`warn'" != "" {
         capture confirm number `warn'
         if _rc {
             di as err "mergemap run: warn() must be a count or a 0-1 fraction"
+            exit 198
+        }
+        if `warn' < 0 {
+            di as err "mergemap run: warn() must be a count of 1 or more, or a share from 0 to 1; warn(0) marks nothing"
             exit 198
         }
     }
@@ -249,18 +255,47 @@ program define _mm_run_x, rclass
     local rc = 0
     * while, and not forvalues: a macro drop _all in a do-file ends a
     * forvalues or foreach loop that is under way
+    local nfile = $MM_R_NF
+    local tmpd : copy global MM_R_TMP
+    forvalues j = 1/`nfile' {
+        local exec`j' : copy global MM_R_R`j'
+    }
     local i = 0
     while `i' < `top' & `rc' == 0 {
         local ++i
-        local exec : copy global MM_R_R`i'
-        capture noisily version `vv': do `"`exec'"'
+        capture error 0$MM_SRNGC
+        capture noisily version `vv': do `"`exec`i''"'
         local rc = _rc
+        global MM_SRNGC ""
     }
     * the pipeline's last command has run, so read the state it left before
     * any of the steps below can sort; _mm_run sets this state back at the
     * end, which undoes the receipt's sorts
     _mm_srng get srs1 srk1
     global MM_SRNG1 `"`srs1'"'
+
+    * ---------------- a do-file dropped the run's own globals -------------
+    * macro drop _all on a line of its own keeps them (see _mm_rw).  Behind
+    * an if or inside a longer line it takes them, and the record ends there;
+    * the wrappers after it run the commands and write nothing
+    if `"$MM_R_JRN"' == "" {
+        di as txt _newline "mergemap run: a line of the do-files dropped every global, " ///
+            "and with them the state of the run."
+        di as txt "    The do-files ran to their end or first error, and the journal " ///
+            "ends at that line."
+        di as txt "    Put macro drop _all on a line of its own to record the rest."
+        return local journal  `"`out'"'
+        return local files    `"`disp'"'
+        global MM_R_NF = `nfile'
+        global MM_R_TMP : copy local tmpd
+        forvalues j = 1/`nfile' {
+            global MM_R_R`j' : copy local exec`j'
+        }
+        if "`debug'" == "" _mm_run_tidy
+        _mm_rclear
+        if `rc' exit `rc'
+        exit
+    }
 
     * ---------------- failures that the do-files captured ----------------
     * a wrapper cannot see a capture in front of it, so it records every

@@ -1,5 +1,5 @@
 *! _mm_rendersmcl.ado  --  SMCL diagram renderer for mergemap journals
-*! version 0.5.5  09nov2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *
 * _mm_rendersmcl using <journal.tsv> [, style(boxes|rail) layout(vertical|horizontal)
 *                                   wrap(#) maxnodes(#) forcesmcl compact
@@ -60,12 +60,13 @@ program define _mm_rendersmcl
     }
 
     * ---- load journal into a frame --------------------------------------
-    cap frame drop _rsmj
-    frame create _rsmj
-    qui frame _rsmj: import delimited using `"`using'"', ///
+    tempname F
+    global MM_RSM_F "`F'"
+    frame create `F'
+    qui frame $MM_RSM_F: import delimited using `"`using'"', ///
         delimiter(tab) varnames(1) stringcols(_all) bindquote(nobind) ///
         encoding("utf-8") clear
-    frame _rsmj {
+    frame $MM_RSM_F {
         cap confirm variable usingfile
         if _rc {
             di as err `"journal has no usingfile column: `using'"'
@@ -103,7 +104,7 @@ program define _mm_rendersmcl
     }
     if `nev' == 0 {
         di as txt "_mm_rendersmcl: journal is empty; nothing to draw"
-        cap frame drop _rsmj
+        cap frame drop $MM_RSM_F
         exit
     }
 
@@ -122,7 +123,7 @@ program define _mm_rendersmcl
         di as txt "note: layout(horizontal) cannot be drawn in SMCL;"
         di as txt "      the diagram is written as HTML instead."
         global MM_RSM_DEFER = 1
-        cap frame drop _rsmj
+        cap frame drop $MM_RSM_F
         exit
     }
     if `ndraw' > `maxnodes' & "`forcesmcl'" == "" {
@@ -132,7 +133,7 @@ program define _mm_rendersmcl
         di as txt "      a diagram this size is written as HTML instead."
         di as txt "      Use maxnodes(#) or forcesmcl to draw it in SMCL anyway."
         global MM_RSM_DEFER = 1
-        cap frame drop _rsmj
+        cap frame drop $MM_RSM_F
         exit
     }
 
@@ -141,7 +142,7 @@ program define _mm_rendersmcl
     local mode "`compact' `counts' `keys' `transforms' `ellipsis'"
     if "`style'" == "boxes" _rsm_boxes , wrap(`wrap') mode(`mode')
     else                    _rsm_rail  , wrap(`wrap') mode(`mode')
-    cap frame drop _rsmj
+    cap frame drop $MM_RSM_F
 end
 
 * =======================================================================
@@ -169,7 +170,7 @@ program define _rsm_boxes
     local lastdf ""
     local afterhdr 0
 
-    frame _rsmj {
+    frame $MM_RSM_F {
         local N = _N
         forvalues i = 1/`N' {
             local class = strtrim(class[`i'])
@@ -463,7 +464,7 @@ program define _rsm_rail
     tempname USG RES OPT FLG LP1 LP2 LN LBL RC KT
     local lastdf ""
     local anynode 0
-    frame _rsmj {
+    frame $MM_RSM_F {
         local N = _N
         forvalues i = 1/`N' {
             local class = strtrim(class[`i'])

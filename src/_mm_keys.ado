@@ -1,4 +1,4 @@
-*! version 0.5.7  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_keys -- duplicate counts, coverage, and top-k unmatched keys for a
 *! join, computed in Mata with a hash table.
 *!
@@ -14,7 +14,7 @@
 *! table, which leaves the randomizer as it found it.  No caller needs to set
 *! the state back after this program.
 *!
-*! Reads the key variables of the data in memory and of frame _mmuk.  Neither
+*! Reads the key variables of the data in memory and of frame $MM_R_UKF.  Neither
 *! is modified.
 *!
 *! Output globals: MM_R_DUPM MM_R_DUPU   obs minus distinct key values
@@ -31,7 +31,7 @@ program define _mm_keys
     }
     global MM_R_TOPK ""
     if `"`keys'"' == "" | `"`keys'"' == "." exit
-    capture frame _mmuk: qui count
+    capture frame $MM_R_UKF: qui count
     if _rc exit
     foreach v of local keys {
         capture confirm variable `v'
@@ -107,7 +107,7 @@ void _mm_kcalc(string scalar keystr, real scalar topk)
     vars = tokens(keystr)
     km   = _mm_kvec(vars)
     cur  = st_framecurrent()
-    st_framecurrent("_mmuk")
+    st_framecurrent(st_global("MM_R_UKF"))
     ku = _mm_kvec(vars)
     st_framecurrent(cur)
     if (rows(km) == 0 | rows(ku) == 0) return

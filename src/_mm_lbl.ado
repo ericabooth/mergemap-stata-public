@@ -1,4 +1,4 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_lbl -- journal label and provenance for a dataset path.
 *!
 *! Run mode only ever sees the expanded path, so a Stata tempfile arrives as
@@ -12,7 +12,7 @@
 
 program define _mm_lbl
     version 16
-    syntax , path(string) [register(string)]
+    syntax [, path(string) register(string)]
     global MM_R_LBL  : copy local path
     global MM_R_PROV ""
     if `"`path'"' == "" exit

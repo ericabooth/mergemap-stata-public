@@ -1,4 +1,4 @@
-*! version 0.5.5  09nov2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_list -- the journal as a table.  The receipt is the curated view; this
 *! is the data view: one line per event with the count columns run mode fills,
 *! and -full- for every column via -list- when you want to audit the record.
@@ -17,13 +17,14 @@ program define _mm_list, rclass
         _mm_jcut using `"`jfile'"', `po' quietly
         local show `"`s(jfile)'"'
     }
-    _mm_jload using `"`show'"', frame(_mmlst)
-    frame _mmlst {
+    tempname F
+    _mm_jload using `"`show'"', frame(`F')
+    frame `F' {
         quietly count
         local N = r(N)
         if `N' == 0 {
             di as txt "mergemap list: `jfile' has no events"
-            frame drop _mmlst
+            frame drop `F'
             exit
         }
         if "`full'" != "" {
@@ -64,7 +65,7 @@ program define _mm_list, rclass
             di as txt `"  one event in depth: {stata mergemap detail 1:mergemap detail #} ; every column: mergemap list, full"'
         }
     }
-    frame drop _mmlst
+    frame drop `F'
     return local journal `"`jfile'"'
     return scalar N_events = `N'
 end

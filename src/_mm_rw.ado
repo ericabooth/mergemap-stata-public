@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rw -- source-to-source rewriter for mergemap run.
 *!
 *! The tokenizer is NOT re-implemented here.  The scanner is called first and
@@ -35,9 +35,12 @@ program define _mm_rw
 
     * ---------------- 1. scan the file for (line, command) triples ----------
     tempfile sj
+    global MM_R_ONE "1"
     capture quietly mergemap scan `"`src'"', out(`"`sj'"') noreceipt
-    if _rc {
-        di as err `"mergemap run: could not scan `src' (r(`=_rc'))"'
+    local src_rc = _rc
+    global MM_R_ONE ""
+    if `src_rc' {
+        di as err `"mergemap run: could not scan `src' (r(`src_rc'))"'
         exit 198
     }
     _mm_rwread , journal(`"`sj'"') base(`"`base'"') sdir(`"`sdir'"') idx(`idx')
@@ -54,7 +57,7 @@ program define _mm_rw
     file read `rh' line
     while r(eof) == 0 {
         local ++lineno
-        local tl = strtrim(`"`line'"')
+        mata: st_local("tl", substr(strtrim(st_local("line")), 1, 2) == "#d" ? strtrim(st_local("line")) : "")
         if substr(`"`tl'"', 1, 2) == "#d" {
             if strpos(`"`tl'"', ";") local indel = 1
             else local indel = 0
@@ -109,14 +112,21 @@ program define _mm_rw
             }
         }
         * macro drop _all would remove the run's own globals
+        local mdrop = 0
         if !`hit' & strpos(`"`line'"', "mac") {
             if ustrregexm(`"`line'"', "^(\s*((qui|quiet|quietly|cap|capt|captu|captur|capture|n|no|noi|nois|noisi|noisil|noisily)\s+)*)(macr?o?\s+dro?p?\s.*)$") {
-                local line = ustrregexs(1) + "_mm_tag keep " + ustrregexs(4)
+                if strpos(`"`line'"', "/*") | strpos(`"`line'"', "///") | ///
+                    strpos(" `delrng' ", " `lineno' ") {
+                    local line = ustrregexs(1) + "_mm_tag keep " + ustrregexs(4)
+                }
+                else local mdrop = 1
             }
         }
+        if `mdrop' file write `wh' "_mm_tag stash" _n
         file write `wh' (subinstr(subinstr(subinstr(`"`line'"',    ///
             char(1), char(96), .), char(2), char(36), .),          ///
             char(3), char(39), .)) _n
+        if `mdrop' file write `wh' "_mm_tag unstash" _n
         file read `rh' line
     }
     file close `rh'

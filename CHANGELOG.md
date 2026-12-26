@@ -1,5 +1,14 @@
 # mergemap changelog
 
+## 0.5.11 (2026-12-27)
+
+- `mergemap run` accepts file names in compound double quotes, keeps every
+  global and frame you have, and leaves `r()` and `_rc` after every `merge` as a
+  plain run does.
+- `stop()` takes a count of 1 or more or a share above 0, `mergemap export`
+  does not write over the journal it reads, and `mergemap demo` refreshes only
+  a folder that holds its own do-files.
+
 ## 0.5.10 (2026-12-27)
 
 - In run mode a do-file runs under the version that a plain `do` would give it,

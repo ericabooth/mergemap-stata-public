@@ -1,4 +1,4 @@
-*! version 0.5.5  09nov2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rendertext: emit mermaid flowcharts (.mmd/.md), a mermaid erDiagram, and
 *! Graphviz DOT (.dot) from a mergemap journal (schema v2, 34 columns).
 *!
@@ -740,7 +740,7 @@ program define _rt_emit
 
     if "`replace'" == "" confirm new file "`out'"
     tempname fh
-    file open `fh' using "`out'", write text replace
+    quietly file open `fh' using "`out'", write text replace
 
     * a backtick is written with char(96) inside an expression, never held in
     * a macro: a macro holding one is re-scanned by the macro expander
@@ -931,7 +931,7 @@ program define _rt_eremit
 
     if "`replace'" == "" confirm new file "`out'"
     tempname fh
-    file open `fh' using "`out'", write text replace
+    quietly file open `fh' using "`out'", write text replace
 
     if "`fence'" != "" {
         file write `fh' ("# `title'") _n _n

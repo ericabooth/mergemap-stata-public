@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_tag -- strip the "#file:line[:extra]#" marker that the run-mode
 *! rewriter inserts immediately after an instrumented command word.
 *!
@@ -18,7 +18,9 @@
 *!     _mm_tag done           the wrapper's last step: the r() and _rc that
 *!                            the command left are what the next line sees
 *! And _mm_tag keep <command> runs a macro drop and keeps the run's own
-*! globals, which macro drop _all would remove.
+*! globals, which macro drop _all would remove.  Where it can, the rewriter
+*! leaves the macro drop as it is, because that also drops the locals of the
+*! do-file, and writes _mm_tag stash before it and _mm_tag unstash after it.
 
 program define _mm_tag
     * _rc as the user's previous line left it; read before anything else
@@ -46,11 +48,25 @@ program define _mm_tag
         if "`rc1'" != "" capture error `rc1'
         exit
     }
+    if "`what'" == "stash" {
+        mata: st_global("MM_R_RC0", "`rc0'")
+        mata: _mm_kn = _mm_own()
+        mata: _mm_kv = J(rows(_mm_kn), 1, "")
+        mata: for (_mm_ki = 1; _mm_ki <= rows(_mm_kn); _mm_ki++) _mm_kv[_mm_ki] = st_global(_mm_kn[_mm_ki])
+        capture error `rc0'
+        exit
+    }
+    if "`what'" == "unstash" {
+        mata: for (_mm_ki = 1; _mm_ki <= rows(_mm_kn); _mm_ki++) st_global(_mm_kn[_mm_ki], _mm_kv[_mm_ki])
+        mata: mata drop _mm_kn _mm_kv _mm_ki
+        capture error $MM_R_RC0
+        exit
+    }
     if "`what'" == "keep" {
         * macro drop _all takes this program's locals too, so the copies
         * wait in Mata
         mata: st_global("MM_R_RC0", "`rc0'")
-        mata: _mm_kn = st_dir("global", "macro", "MM_*")
+        mata: _mm_kn = _mm_own()
         mata: _mm_kv = J(rows(_mm_kn), 1, "")
         mata: for (_mm_ki = 1; _mm_ki <= rows(_mm_kn); _mm_ki++) _mm_kv[_mm_ki] = st_global(_mm_kn[_mm_ki])
         capture noisily `macval(cmdline)'
@@ -63,6 +79,9 @@ program define _mm_tag
     }
     global MM_R_RC0 = `rc0'
     global MM_R_RC1 = `rc0'
+    * a program that a do-file defined outlives the run; it then works as
+    * written and reports nothing
+    if `"$MM_R_JRN"' == "" global MM_R_NOLED "noledger"
     local s : copy global MM_R_ARG
     local f "."
     local l "."
@@ -87,4 +106,21 @@ program define _mm_tag
     global MM_R_TF "`f'"
     global MM_R_TL "`l'"
     global MM_R_TX "`x'"
+end
+
+version 16
+mata:
+// the names of the run's own globals
+string colvector _mm_own()
+{
+    string colvector n
+    real scalar      i
+    real colvector   k
+    n = st_dir("global", "macro", "MM_*")
+    k = J(rows(n), 1, 0)
+    for (i = 1; i <= rows(n); i++) {
+        k[i] = regexm(n[i], "^MM_(R_|SRNG[01KV]$|LASTJ$|LASTOUT$)")
+    }
+    return(rows(n) ? select(n, k) : n)
+}
 end

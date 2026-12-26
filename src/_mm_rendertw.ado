@@ -1,4 +1,4 @@
-*! version 0.5.8  10dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rendertw : draw a mergemap journal (schema v2) as a native twoway
 *!            boxes-and-arrows diagram
 *!
@@ -867,17 +867,22 @@ program define _mm_rendertw, sclass
             local plots `"`plots' (pcarrowi `arrd', lcolor(black) mcolor(black) lwidth(medthin) msize(1.2) mlwidth(thin) lpattern(dash))"'
         }
 
+        tempname gph
         twoway `plots', `txts'                                    ///
             yscale(off) xscale(off)                               ///
             ylabel(none, nogrid) xlabel(none, nogrid)             ///
             legend(off) graphregion(color(white))                 ///
             plotregion(margin(zero) style(none))                  ///
             scheme(s1color)                                       ///
-            xsize(`xsize') ysize(`ysize') name(_rtw, replace)
+            xsize(`xsize') ysize(`ysize') name(`gph')
 
-        qui graph export `"`savp'.png"', width(`width') replace
-        qui graph export `"`savp'.svg"', replace
-        graph drop _rtw
+        capture noisily {
+            qui graph export `"`savp'.png"', width(`width') replace
+            qui graph export `"`savp'.svg"', replace
+        }
+        local grc = _rc
+        graph drop `gph'
+        if `grc' exit `grc'
         local q = cond(strpos(`"`savp'"', " "), char(34), "")
         local written `"`written' `q'`savp'.png`q' `q'`savp'.svg`q'"'
 

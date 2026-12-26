@@ -1,4 +1,4 @@
-*! _mm_renderhtml.ado 0.5.5 09nov2026 Eric Booth
+*! _mm_renderhtml.ado 0.5.11 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036
 *! render a mergemap v2 journal (TSV, 34 columns) as HTML + inline SVG
 * syntax: _mm_renderhtml using journal.tsv, saving(x.html)
 *         [layout(vertical|horizontal) accent(hex) details embed idprefix(name)
@@ -148,7 +148,7 @@ program define _mm_renderhtml
     * (written first because the <svg> tag needs the finished extent)
     tempfile bodyf
     tempname B
-    file open `B' using "`bodyf'", write text replace
+    quietly file open `B' using "`bodyf'", write text replace
     if "`layout'" == "vertical"  _rh_body_v `B' `J' `N' `showcnt'
     else                         _rh_body_h `B' `J' `N' `showcnt'
     local svgw = `s(w)'
@@ -165,7 +165,7 @@ program define _mm_renderhtml
     if "`jdir'" == "" local jdir "."
 
     tempname H
-    file open `H' using "`out'", write text replace
+    quietly file open `H' using "`out'", write text replace
 
     if "`embed'" == "" {
         file write `H' `"<!DOCTYPE html>"' _n

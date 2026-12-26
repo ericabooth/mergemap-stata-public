@@ -1,4 +1,4 @@
-*! version 0.2.0  20aug2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_fold -- collapse a loop's repeated events into one stacked journal row.
 *!
 *! Consecutive events with an identical command template --
@@ -24,9 +24,9 @@ program define _mm_fold
     tempfile out
 
     * ---- read the journal into a frame, one row per event ----
-    capture frame drop _mmfold
-    frame create _mmfold
-    frame _mmfold {
+    tempname F
+    frame create `F'
+    frame `F' {
         qui gen strL raw = ""
         qui gen strL sig = ""
     }
@@ -53,13 +53,13 @@ program define _mm_fold
             if inlist(`i', 2, 3, 4, 5, 6, 7, 25) local sig `"`sig'|`f'"'
             if !`q' continue, break
         }
-        frame post _mmfold (`"`line'"') (`"`sig'"')
+        frame post `F' (`"`line'"') (`"`sig'"')
         local ++n
         file read `rh' line
     }
     file close `rh'
     if `n' == 0 {
-        capture frame drop _mmfold
+        capture frame drop `F'
         exit
     }
 
@@ -71,16 +71,16 @@ program define _mm_fold
     local nfold = 0
     local seq = 0
     while `i' <= `n' {
-        frame _mmfold: local sig0 = sig[`i']
+        frame `F': local sig0 = sig[`i']
         local j = `i'
         while `j' < `n' {
-            frame _mmfold: local sig1 = sig[`=`j'+1']
+            frame `F': local sig1 = sig[`=`j'+1']
             if `"`sig1'"' != `"`sig0'"' continue, break
             local ++j
         }
         local runlen = `j' - `i' + 1
         if `runlen' >= `minrun' {
-            _mm_foldrow , frame(_mmfold) from(`i') to(`j')
+            _mm_foldrow , frame(`F') from(`i') to(`j')
             local row : copy global MM_R_FOLDROW
             local ++seq
             local row = "`seq'" + substr(`"`row'"', strpos(`"`row'"', "`T'"), .)
@@ -91,7 +91,7 @@ program define _mm_fold
         }
         else {
             forvalues z = `i'/`j' {
-                frame _mmfold: local row = raw[`z']
+                frame `F': local row = raw[`z']
                 local ++seq
                 local row = "`seq'" + substr(`"`row'"', strpos(`"`row'"', "`T'"), .)
                 file write `wh' (subinstr(subinstr(subinstr(`"`row'"',    ///
@@ -102,7 +102,7 @@ program define _mm_fold
         local i = `j' + 1
     }
     file close `wh'
-    capture frame drop _mmfold
+    capture frame drop `F'
     if `nfold' > 0 {
         copy `"`out'"' `"`journal'"', replace
         di as txt "mergemap run: " as res "`nfold'" as txt              ///

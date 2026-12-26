@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_export -- the journal as a dataset, for your own auditing.  Count and
 *! percentage columns arrive numeric; text columns stay text.  The point is
 *! that the record of your joins is data like any other: keep the flagged
@@ -49,6 +49,12 @@ program define _mm_export, rclass
         if `p' local base = substr(`"`base'"', `p' + 1, .)
         if strpos(`"`base'"', ".") == 0 local saving `"`saving'.`format'"'
     }
+    * the journal is the input: never write the export over it
+    mata: st_local("own", strofreal(pathresolve(pwd(), st_local("saving")) == pathresolve(pwd(), st_local("jfile"))))
+    if `own' {
+        di as err `"mergemap export: `saving' is the journal; give saving() another name"'
+        exit 602
+    }
     * Stata 19 writes the first sheet of a workbook whose path holds a
     * non-ASCII character but cannot reopen it for the next one (r(603);
     * plain export excel fails the same way).  Such a workbook is built
@@ -78,8 +84,9 @@ program define _mm_export, rclass
         local src `"`s(jfile)'"'
     }
 
-    _mm_jload using `"`src'"', frame(_mmexp)
-    frame _mmexp {
+    tempname F FJ FF
+    _mm_jload using `"`src'"', frame(`F')
+    frame `F' {
         * numbers as numbers; "." was the journal's missing all along
         foreach v in seq line n_in k_in n_using k_using n_out k_out       ///
             m1 m2 m3 m4 m5 dup_master dup_using force loop_n             ///
@@ -103,9 +110,8 @@ program define _mm_export, rclass
             * ---- sheet 2: the joins ----
             quietly count if inlist(class, "join", "link")
             local nj = r(N)
-            capture frame drop _mmexpj
-            frame copy _mmexp _mmexpj
-            frame _mmexpj {
+            frame copy `F' `FJ'
+            frame `FJ' {
                 quietly keep if inlist(class, "join", "link")
                 local keepv ""
                 foreach v in seq dofile line cmd subtype keys master      ///
@@ -121,13 +127,12 @@ program define _mm_export, rclass
                 local nc_joins : word count `keepv'
                 _mm_xsheet `"`saving'"' joins `"`keepv'"'
             }
-            frame drop _mmexpj
+            frame drop `FJ'
             * ---- sheet 3: the filters, with what each one removed ----
             quietly count if class == "filter"
             local nf = r(N)
-            capture frame drop _mmexpf
-            frame copy _mmexp _mmexpf
-            frame _mmexpf {
+            frame copy `F' `FF'
+            frame `FF' {
                 quietly keep if class == "filter"
                 quietly gen str9 kind = cond(inlist(subtype, "if", "in"), "rows", "variables")
                 label variable kind "rows (keep or drop with if or in) or variables (keep / drop varlist)"
@@ -148,7 +153,7 @@ program define _mm_export, rclass
                 local nc_filters : word count `keepv'
                 _mm_xsheet `"`saving'"' filters `"`keepv'"'
             }
-            frame drop _mmexpf
+            frame drop `FF'
             * a bold header row on each sheet, so it reads as a table; no
             * harm done if this Stata cannot style cells
             * only each sheet's own header cells: styling empty ones makes
@@ -170,7 +175,7 @@ program define _mm_export, rclass
             }
         }
     }
-    frame drop _mmexp
+    frame drop `F'
     di as txt "mergemap export: `N' events from " as res `"`jfile'"'
     di as txt "             to " as res `"`saving'"'
     if "`format'" == "xlsx" {

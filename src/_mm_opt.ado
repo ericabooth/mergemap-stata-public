@@ -1,4 +1,4 @@
-*! version 0.2.0  19aug2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_opt -- split a command's arguments at the first top-level comma and
 *! classify the option list, without disturbing anything it does not name.
 *!
@@ -15,147 +15,168 @@
 *!          global MM_R_OUPD  1 if update was specified
 *!          global MM_R_OREPL 1 if replace was specified
 *!          global MM_R_OASRT argument of assert(), or ""
+*!          global MM_R_ONOREP 1 if noreport was specified
+*!          global MM_R_OBAD  1 if the indicator was named more than once
+*!
+*! The text is read in Mata, because a macro holding part of a compound
+*! quote cannot be compared in ado code.
 
 program define _mm_opt
     version 16
-    local s : copy global MM_R_ARG
-    local L = strlen(`"`s'"')
+    mata: _mm_optm(st_global("MM_R_ARG"))
+end
 
-    * ---- split at the first comma that is outside quotes and parentheses ----
-    local i   = 1
-    local dq  = 0
-    local dep = 0
-    local cut = 0
-    while `i' <= `L' {
-        local c = substr(`"`s'"', `i', 1)
-        if `"`c'"' == char(34) {
-            local dq = 1 - `dq'
-        }
-        else if `dq' == 0 {
-            if `"`c'"' == "(" {
-                local ++dep
-            }
-            else if `"`c'"' == ")" {
-                local dep = `dep' - 1
-            }
-            else if `"`c'"' == "," & `dep' <= 0 {
-                local cut = `i'
-                continue, break
-            }
-        }
-        local ++i
-    }
-    if `cut' {
-        local body = substr(`"`s'"', 1, `cut' - 1)
-        local opts = substr(`"`s'"', `cut' + 1, .)
-    }
-    else {
-        local body `"`s'"'
-        local opts ""
-    }
-    local body = strtrim(`"`body'"')
-    local opts = strtrim(`"`opts'"')
+version 16
+mata:
 
-    * ---- walk the option string one option token at a time ----
-    local rest   ""
-    local okeep  ""
-    local ogen   ""
-    local onogen 0
-    local oforce 0
-    local oupd   0
-    local orepl  0
-    local oasrt  ""
-    local M = strlen(`"`opts'"')
-    local i = 1
-    while `i' <= `M' {
-        local c = substr(`"`opts'"', `i', 1)
-        if `"`c'"' == " " | `"`c'"' == "," {
-            local ++i
+// one flag per character: 1 if the character is inside quotes
+real rowvector _mm_optq(real rowvector a)
+{
+    real scalar    i, n, dep, dq
+    real rowvector q
+
+    n   = cols(a)
+    q   = J(1, n, 0)
+    dep = dq = 0
+    for (i = 1; i <= n; i++) {
+        if (!dq & a[i] == 96 & i < n) {
+            if (a[i + 1] == 34) {
+                dep++
+                q[i] = q[i + 1] = 1
+                i++
+                continue
+            }
+        }
+        if (dep) {
+            q[i] = 1
+            if (a[i] == 34 & i < n) {
+                if (a[i + 1] == 39) {
+                    dep--
+                    q[i + 1] = 1
+                    i++
+                }
+            }
             continue
         }
-        * token start
-        local st  = `i'
-        local dq  = 0
-        local dep = 0
-        while `i' <= `M' {
-            local c = substr(`"`opts'"', `i', 1)
-            if `"`c'"' == char(34) {
-                local dq = 1 - `dq'
-            }
-            else if `dq' == 0 {
-                if `"`c'"' == "(" {
-                    local ++dep
-                }
-                else if `"`c'"' == ")" {
-                    local dep = `dep' - 1
-                    if `dep' <= 0 {
-                        local ++i
-                        continue, break
-                    }
-                }
-                else if `dep' == 0 & (`"`c'"' == " " | `"`c'"' == ",") {
-                    continue, break
-                }
-            }
-            local ++i
+        if (a[i] == 34) {
+            q[i] = 1
+            dq   = !dq
         }
-        local tok = substr(`"`opts'"', `st', `i' - `st')
-        * name and argument of this option token
-        local nm  `"`tok'"'
-        local arg ""
-        local p = strpos(`"`tok'"', "(")
-        if `p' {
-            local nm  = substr(`"`tok'"', 1, `p' - 1)
-            local arg = substr(`"`tok'"', `p' + 1, .)
-            if substr(`"`arg'"', -1, 1) == ")" {
-                local arg = substr(`"`arg'"', 1, strlen(`"`arg'"') - 1)
-            }
-        }
-        local nm = strtrim(`"`nm'"')
-        local lnm = strlower(`"`nm'"')
-        local drop = 0
-        if "`lnm'" == "keep" & `p' {
-            * recorded, but NOT removed: run mode lets the real merge apply
-            * its own keep(), because dropping the rows afterwards changes
-            * how the key sort breaks ties and therefore the row order
-            local okeep `"`arg'"'
-        }
-        else if `p' & strpos("generate", "`lnm'") == 1 & strlen("`lnm'") >= 3 {
-            local ogen `"`arg'"'
-            local drop = 1
-        }
-        else if !`p' & strpos("nogenerate", "`lnm'") == 1 & strlen("`lnm'") >= 5 {
-            local onogen 1
-            local drop = 1
-        }
-        else if !`p' & strpos("noreport", "`lnm'") == 1 & strlen("`lnm'") >= 5 {
-            local drop = 1
-        }
-        else if !`p' & strpos("force", "`lnm'") == 1 & strlen("`lnm'") >= 3 {
-            local oforce 1
-        }
-        else if !`p' & strpos("update", "`lnm'") == 1 & strlen("`lnm'") >= 3 {
-            local oupd 1
-        }
-        else if !`p' & strpos("replace", "`lnm'") == 1 & strlen("`lnm'") >= 3 {
-            local orepl 1
-        }
-        else if `p' & strpos("assert", "`lnm'") == 1 & strlen("`lnm'") >= 3 {
-            local oasrt `"`arg'"'
-        }
-        if !`drop' {
-            local rest = strtrim(`"`rest' `tok'"')
+        else q[i] = dq
+    }
+    return(q)
+}
+
+real scalar _mm_optis(string scalar full, string scalar nm, real scalar least)
+{
+    return(strlen(nm) >= least & substr(full, 1, strlen(nm)) == nm)
+}
+
+void _mm_optm(string scalar s)
+{
+    real rowvector a, q
+    real scalar    i, n, st, dep, cut, p, drop
+    string scalar  body, opts, tok, nm, arg, rest, keep, gen, asrt
+    real scalar    ngen, nogen, frc, upd, repl, norep
+
+    // the first comma outside quotes and parentheses
+    a   = ascii(s)
+    n   = strlen(s)
+    q   = _mm_optq(a)
+    cut = dep = 0
+    for (i = 1; i <= n; i++) {
+        if (q[i]) continue
+        if      (a[i] == 40) dep++
+        else if (a[i] == 41) dep--
+        else if (a[i] == 44 & dep <= 0) {
+            cut = i
+            break
         }
     }
+    body = strtrim(cut ? substr(s, 1, cut - 1) : s)
+    opts = strtrim(cut ? substr(s, cut + 1, .) : "")
 
-    global MM_R_BODY   : copy local body
-    global MM_R_OPTS   : copy local opts
-    global MM_R_OREST  : copy local rest
-    global MM_R_OKEEP  : copy local okeep
-    global MM_R_OGEN   : copy local ogen
-    global MM_R_ONOGEN "`onogen'"
-    global MM_R_OFORCE "`oforce'"
-    global MM_R_OUPD   "`oupd'"
-    global MM_R_OREPL  "`orepl'"
-    global MM_R_OASRT  : copy local oasrt
+    // one option at a time; a space may stand before the parenthesis
+    ngen  = 0
+    rest  = keep = gen = asrt = ""
+    nogen = frc = upd = repl = norep = 0
+    a = ascii(opts)
+    n = strlen(opts)
+    q = _mm_optq(a)
+    i = 1
+    while (i <= n) {
+        if (!q[i] & (a[i] == 32 | a[i] == 9 | a[i] == 44)) {
+            i++
+            continue
+        }
+        st  = i
+        dep = 0
+        while (i <= n) {
+            if (!q[i]) {
+                if (a[i] == 40) dep++
+                else if (a[i] == 41) {
+                    dep--
+                    if (dep <= 0) {
+                        i++
+                        break
+                    }
+                }
+                else if (dep == 0 & a[i] == 44) break
+                else if (dep == 0 & (a[i] == 32 | a[i] == 9)) {
+                    p = i
+                    while (p < n & (a[p] == 32 | a[p] == 9)) p++
+                    if (a[p] != 40) break
+                    i = p
+                    continue
+                }
+            }
+            i++
+        }
+        tok = substr(opts, st, i - st)
+        nm  = tok
+        arg = ""
+        p   = strpos(tok, "(")
+        if (p) {
+            nm  = substr(tok, 1, p - 1)
+            arg = substr(tok, p + 1, .)
+            if (substr(arg, -1, 1) == ")") arg = substr(arg, 1, strlen(arg) - 1)
+        }
+        nm   = strlower(strtrim(nm))
+        drop = 0
+        // keep() is recorded, but not removed: run mode lets the real merge
+        // apply it, because dropping the rows afterwards changes how the key
+        // sort breaks ties and therefore the row order
+        if (p) {
+            if      (nm == "keep") keep = arg
+            else if (_mm_optis("generate", nm, 3)) {
+                gen  = strtrim(arg)
+                drop = 1
+                ngen = ngen + 1 + (gen == "")
+            }
+            else if (_mm_optis("assert", nm, 3)) asrt = arg
+        }
+        else if (_mm_optis("nogenerate", nm, 5)) {
+            nogen = drop = 1
+            ngen++
+        }
+        else if (_mm_optis("noreport",   nm, 5)) norep = drop = 1
+        else if (_mm_optis("force",      nm, 3)) frc   = 1
+        else if (_mm_optis("update",     nm, 3)) upd   = 1
+        else if (_mm_optis("replace",    nm, 3)) repl  = 1
+        if (!drop) rest = strtrim(rest + " " + tok)
+    }
+
+    st_global("MM_R_BODY",   body)
+    st_global("MM_R_OPTS",   opts)
+    st_global("MM_R_OREST",  rest)
+    st_global("MM_R_OKEEP",  keep)
+    st_global("MM_R_OGEN",   gen)
+    st_global("MM_R_OASRT",  asrt)
+    st_global("MM_R_ONOGEN", strofreal(nogen))
+    st_global("MM_R_OFORCE", strofreal(frc))
+    st_global("MM_R_OUPD",   strofreal(upd))
+    st_global("MM_R_OREPL",  strofreal(repl))
+    st_global("MM_R_ONOREP", strofreal(norep))
+    st_global("MM_R_OBAD",   strofreal(ngen > 1))
+}
 end

@@ -1,30 +1,24 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_merge -- run-mode wrapper around merge.  Transparent by construction.
 *!
 *! No log is opened anywhere.  Stata caps simultaneous logs at five and
 *! texdoc/webdoc own that stack, so nothing here captures merge's printed
 *! table; the wrapper counts the _merge categories from the data instead.
 *!
-*! What is and is not altered.  The ONLY option this wrapper touches is the
-*! one that names the merge indicator: generate()/nogenerate are replaced by
-*! generate(_mm_merge_tmp), the categories are counted, and the variable is
-*! then renamed to the user's name or dropped, which reproduces the user's
-*! semantics exactly (verified: identical datasignature, identical value
-*! label, identical variable position).  keepusing(), update, replace,
-*! sorted, force, assert(), nolabel and nonotes are passed through byte for
-*! byte, and assert() therefore keeps Stata's own error behaviour.
+*! What is and is not altered.  A merge that keeps its indicator runs with
+*! the options as written.  Under nogenerate the wrapper names a temporary
+*! variable in generate(), counts the categories, and drops it.  noreport is
+*! added, because the ledger gives the counts of merge's own table.
 *!
 *! keep() is passed through too, so the real merge applies it and the rows
 *! that remain are in the order a plain run gives them.  (On an m:1 merge with
 *! duplicate master keys, using-only rows in the result change how the key
 *! sort orders tied rows.)  The categories that keep() drops are counted from
 *! key-only scratch frames; with nochecks they are left missing.
-*!
-*! merge refuses to overwrite an existing _merge (or generate()) variable
-*! with r(110).  The same check runs here before the real merge.
 
 program define _mm_merge
     global MM_R_VV = _caller()
+    local loud = c(noisily)
     version 16
     global MM_R_ARG : copy local 0
     _mm_tag
@@ -50,11 +44,13 @@ program define _mm_merge
     local oforce  "$MM_R_OFORCE"
     local oupd    "$MM_R_OUPD"
     local orepl   "$MM_R_OREPL"
+    local onorep  "$MM_R_ONOREP"
 
     gettoken sub body2 : body
     * the syntax of Stata 10 and earlier names no cardinality; it runs as
-    * written, and the event has the row counts but no match counts
-    if !inlist(`"`sub'"', "1:1", "1:m", "m:1", "m:m") {
+    * written, and the event has the row counts but no match counts.  So does
+    * a line that names the indicator twice, which merge refuses
+    if !inlist(`"`sub'"', "1:1", "1:m", "m:1", "m:m") | "$MM_R_OBAD" == "1" {
         _mm_using
         local uf : copy global MM_R_UFD
         _mm_lbl , path(`"`uf'"')
@@ -152,29 +148,47 @@ program define _mm_merge
     local covu  "$MM_R_COVU"
     local topk  : copy global MM_R_TOPK
 
-    * ---------------- reproduce merge's own name clash error ----------------
-    local target ""
-    if "`onogen'" == "0" {
-        local target = cond(`"`ogen'"' == "", "_merge", `"`ogen'"')
-        capture confirm variable `target', exact
-        if !_rc {
-            di as err "variable `target' already defined"
-            capture _return restore _mmret
-            exit 110
+    * the indicator: the user's own, or a temporary one under nogenerate
+    if "`onogen'" == "1" tempvar iv
+    else local iv = cond(`"`ogen'"' == "", "_merge", `"`ogen'"')
+    local igen "generate(`iv')"
+    if "`onogen'" == "0" & `"`ogen'"' == "" local igen ""
+
+    * merge defines the value label _merge for an indicator that it keeps.
+    * With nogenerate it does not, so note whether the label would be there
+    local xlab = 0
+    if "`onogen'" == "1" {
+        capture label list _merge
+        if _rc {
+            local xlab = 1
+            tempname uk
+            capture frame create `uk'
+            capture frame `uk': use `macval(uf)' in 1, clear
+            if _rc capture frame `uk': use `macval(uf)', clear
+            capture frame `uk': label list _merge
+            if !_rc local xlab = 0
+            capture frame drop `uk'
         }
-    }
-    capture confirm variable _mm_merge_tmp, exact
-    if !_rc {
-        di as err "_mm_merge_tmp is reserved by mergemap run and already exists"
-        capture _return restore _mmret
-        exit 110
     }
 
     * ---------------- run the real merge, keep() and all ------------------
     local rcmd `"merge `sub' `keys' using `macval(uf)'"'
-    local rcmd `"`macval(rcmd)', `macval(rest)' generate(_mm_merge_tmp) noreport"'
+    local rcmd `"`macval(rcmd)', `macval(rest)' `igen' noreport"'
     capture noisily _mm_tag go `macval(rcmd)'
     local rc = _rc
+    if `xlab' capture label drop _merge
+    * the table that merge prints leaves its last count in r(N)
+    if `rc' == 0 & `loud' & "`onorep'" == "0" {
+        if "`oupd'" == "1" qui count if `iv' == 4
+        else qui count if `iv' == 2
+    }
+    * under nogenerate merge does not list the label _merge, and r() is that
+    * of its check of the sort order, unless a later count or keep sets it
+    else if "`onogen'" == "1" & "`r(N_drop)'" == "" & "`keys'" != "_n" ///
+        & (`rc' == 9 | (`rc' == 0 & "`sub'" != "1:1")) {
+        capture quietly describe using `macval(uf)', varlist short
+        _mm_srt "`r(sortlist)'" "`keys'"
+    }
     _mm_tag hold
     if `rc' {
         _mm_post , dofile(`"`dof'"') line(`mml') class(join) cmd(merge)      ///
@@ -184,13 +198,9 @@ program define _mm_merge
             dupusing(`dupu') force(`oforce') opts(`"`opts'"')                ///
             severity(stop) keytypes(`"`ktype'"')                             ///
             flags(`"!! merge failed with r(`rc') -- pipeline stopped here"')
-        * a failed assert() leaves the merged data in memory with its
-        * indicator, under the name the user asked for
-        capture confirm variable _mm_merge_tmp, exact
-        if !_rc {
-            if "`onogen'" == "1" qui drop _mm_merge_tmp
-            else rename _mm_merge_tmp `target'
-        }
+        * a failed assert() leaves the merged data in memory; under
+        * nogenerate the temporary indicator goes
+        if "`onogen'" == "1" capture drop `iv'
         capture _return restore _mmret
         exit `rc'
     }
@@ -200,7 +210,7 @@ program define _mm_merge
     * ---------------- removed (missing when nochecks skipped the frames) --
     forvalues j = 1/5 {
         if strpos(" `kept' ", " `j' ") {
-            qui count if _mm_merge_tmp == `j'
+            qui count if `iv' == `j'
             local m`j' = r(N)
         }
         else local m`j' "."
@@ -391,17 +401,27 @@ program define _mm_merge
         }
     }
     if "$MM_R_EX" != "" & "$MM_R_EX" != "0" {
-        _mm_ex , keys(`"`keys'"') n($MM_R_EX)
+        _mm_ex , keys(`"`keys'"') n($MM_R_EX) ind(`iv')
     }
 
-    * ---------------- hand the indicator variable over --------------------
-    * merge leaves _rc as the line before it left it
-    global MM_R_RC1 "$MM_R_RC0"
+    * ---------------- drop the temporary indicator ------------------------
+    * _rc after a merge is the _rc of merge's own last capture.  With
+    * nogenerate and no assert() there is none, and _rc stays as it was
     if "`onogen'" == "1" {
-        qui drop _mm_merge_tmp
+        global MM_R_RC1 "$MM_R_RC0"
+        if `"$MM_R_OASRT"' != "" global MM_R_RC1 "0"
     }
-    else {
-        rename _mm_merge_tmp `target'
-    }
+    if "`onogen'" == "1" qui drop `iv'
     _mm_tag done
+end
+
+* r(sorted) is 1 if the variables should are the first ones of is
+program define _mm_srt, rclass
+    version 16
+    args is should
+    return scalar sorted = 1
+    foreach v of local should {
+        gettoken w is : is
+        if "`v'" != "`w'" return scalar sorted = 0
+    }
 end

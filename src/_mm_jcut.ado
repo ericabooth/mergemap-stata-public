@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_jcut -- cut a journal down before a renderer reads it.
 *!
 *! One implementation behind every option that hides events or shortens the
@@ -81,14 +81,15 @@ program define _mm_jcut, sclass
     if !`any' exit
 
     * ---- load ------------------------------------------------------------
-    _mm_jload using `"`using'"', frame(_mmcut)
+    tempname F FN
+    _mm_jload using `"`using'"', frame(`F')
     local ifrc = 0
     local ntr = 0
     local nrow = 0
     local nvar = 0
     local ntmp = 0
     local nif = 0
-    frame _mmcut {
+    frame `F' {
         quietly count
         local N0 = r(N)
         foreach v in subtype usingfile result master loop_first loop_last {
@@ -137,9 +138,8 @@ program define _mm_jcut, sclass
             quietly count
             local nbefore = r(N)
             quietly gen long mm_row = _n
-            capture frame drop _mmcutn
-            frame copy _mmcut _mmcutn
-            frame _mmcutn {
+            frame copy `F' `FN'
+            frame `FN' {
                 foreach v in seq line n_in k_in n_using k_using n_out k_out   ///
                     m1 m2 m3 m4 m5 dup_master dup_using force loop_n         ///
                     cover_master cover_using {
@@ -158,14 +158,14 @@ program define _mm_jcut, sclass
                 else quietly keep mm_row mm_keep
             }
             if !`ifrc' {
-                quietly frlink 1:1 mm_row, frame(_mmcutn)
-                quietly frget mm_keep, from(_mmcutn)
+                quietly frlink 1:1 mm_row, frame(`FN') generate(mm_lnk)
+                quietly frget mm_keep, from(mm_lnk)
                 quietly keep if mm_keep == 1
-                quietly drop mm_row mm_keep _mmcutn
+                quietly drop mm_row mm_keep mm_lnk
                 quietly count
                 local nif = `nbefore' - r(N)
             }
-            frame drop _mmcutn
+            frame drop `FN'
         }
         * a frame cannot be dropped from inside its own block: leave the
         * block first, then drop and exit with the if's own error code
@@ -189,7 +189,7 @@ program define _mm_jcut, sclass
             mata: _mm_jcut_write(st_local("jcut"))
         }
     }
-    frame drop _mmcut
+    frame drop `F'
     if `ifrc' exit `ifrc'
 
     * ---- report ----

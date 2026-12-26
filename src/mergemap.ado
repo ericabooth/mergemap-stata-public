@@ -1,10 +1,40 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see
 *! docs/JOURNAL_SCHEMA.md). Scan mode executes nothing.
 
+* the package keeps its working state in globals.  A global of the user's
+* that has one of their names comes back with its value when the call ends
 program define mergemap, rclass
+    local rcin = _rc
+    local vv = _caller()
+    version 16
+    local own "^MM_(R_.*|RW_.*|SRNG[01KVC]|RSM_.*|TFO_.*|LINK_.*|SVP.*|SVW.*|SEQ|TMPF|DEPTH|CD|CDBAD|NSV|INP|PFX|FBLK|JH|STMT|SPLIT)$"
+    local gn : all globals "MM_*"
+    local k = 0
+    foreach g of local gn {
+        local ++k
+        local gv`k' : copy global `g'
+    }
+    * the first do-file of a run also starts from the _rc that you left
+    global MM_SRNGC "`rcin'"
+    capture noisily version `vv': _mm_main `macval(0)'
+    local rc = _rc
+    return add
+    local now : all globals "MM_*"
+    foreach g of local now {
+        if regexm("`g'", "`own'") macro drop `g'
+    }
+    local k = 0
+    foreach g of local gn {
+        local ++k
+        if regexm("`g'", "`own'") global `g' : copy local gv`k'
+    }
+    exit `rc'
+end
+
+program define _mm_main, rclass
     local vv = _caller()
     version 16
 
@@ -509,8 +539,7 @@ program define _mm_scanfile
         exit 601
     }
     global MM_DEPTH = $MM_DEPTH + 1
-    local fr "_mm_l$MM_DEPTH"
-    capture frame drop `fr'
+    tempname fr
     frame create `fr'
     frame `fr' {
         qui gen long ln = .
@@ -1469,6 +1498,8 @@ program define _mm_stmt
                 if !_rc local recurse `"`dir'`child'"'
             }
             if `"`recurse'"' == "" local flags "do target not found; not scanned"
+            * run mode scans one do-file at a time
+            if "$MM_R_ONE" == "1" local recurse ""
             if $MM_DEPTH >= 8 {
                 local recurse ""
                 local flags "nesting depth limit reached; not scanned"
@@ -2043,13 +2074,13 @@ end
 * journal summary -> c_local s_nev s_njoin s_nflag s_nstop
 program define _mm_stats
     syntax using/
-    capture frame drop _mm_st
-    frame create _mm_st
+    tempname stf
+    frame create `stf'
     local nev = 0
     local njoin = 0
     local nflag = 0
     local nstop = 0
-    frame _mm_st {
+    frame `stf' {
         qui import delimited using `"`using'"', delimiter(tab) varnames(1) ///
             stringcols(_all) bindquote(nobind) encoding("utf-8") clear
         local nev = _N
@@ -2066,7 +2097,7 @@ program define _mm_stats
             local nstop = r(N)
         }
     }
-    capture frame drop _mm_st
+    capture frame drop `stf'
     c_local s_nev   `nev'
     c_local s_njoin `njoin'
     c_local s_nflag `nflag'
@@ -2080,21 +2111,21 @@ end
 program define _mm_receipt
     syntax using/, [files(string asis) mode(string) ONLYflagged]
     if `"`mode'"' == "" local mode "scan mode - nothing executed"
-    capture frame drop _mm_rcpt
-    frame create _mm_rcpt
-    frame _mm_rcpt {
+    tempname rcf
+    frame create `rcf'
+    frame `rcf' {
         qui import delimited using `"`using'"', delimiter(tab) varnames(1) ///
             stringcols(_all) bindquote(nobind) encoding("utf-8") clear
         capture confirm variable usingfile
         local notv2 = (_rc != 0)
     }
     if `notv2' {
-        capture frame drop _mm_rcpt
+        capture frame drop `rcf'
         di as err `"mergemap: `using' is not a v2 journal (no usingfile column)"'
         di as err `"          rebuild it with: mergemap <do-files>, out(`using')"'
         exit 459
     }
-    frame _mm_rcpt {
+    frame `rcf' {
         foreach v in severity lifecycle n_in n_out loop_n {
             capture confirm variable `v'
             if _rc qui gen str1 `v' = "."
@@ -2284,7 +2315,7 @@ program define _mm_receipt
     di as txt "{c BLC}{hline `=`tw'-2'}{c BRC}"
     if `N' == 0 {
         di as txt "nothing to show"
-        capture frame drop _mm_rcpt
+        capture frame drop `rcf'
         exit
     }
 
@@ -2317,7 +2348,7 @@ program define _mm_receipt
 
     * ---- rows ----
     forvalues r = 1/`N' {
-        frame _mm_rcpt {
+        frame `rcf' {
             local c1 = strtrim(seq[`r'])
             local c2 = subinstr(subinstr(subinstr(strtrim(dofile[`r']), char(96), char(1), .), char(36), char(2), .), char(39), char(3), .)
             local c3 = strtrim(line[`r'])
@@ -2388,7 +2419,7 @@ program define _mm_receipt
     if "`onlyflagged'" == "" & `Nall' > 0 {
         di as txt "`Nall' events. Severity: !! marks warn and stop."
     }
-    capture frame drop _mm_rcpt
+    capture frame drop `rcf'
 end
 
 * take up to w chars of s, breaking at a space -> c_local chunk, rest2
@@ -2491,6 +2522,12 @@ program define _mm_demo
         foreach f in 01_cars.do 02_join.do 03_report.do {
             capture confirm file `"`d'/`f'"'
             if _rc local mine = 0
+            else {
+                * a do-file with the demo's name but not its first line is
+                * the user's own
+                mata: st_local("l1", strofreal(strpos((cat(st_local("d") + "/" + st_local("f")) \ "")[1], "* " + st_local("f") + " -- ") == 1))
+                if !`l1' local mine = 0
+            }
         }
         if !`mine' {
             di as err `"mergemap: folder `d' already exists and was not written by mergemap demo."'

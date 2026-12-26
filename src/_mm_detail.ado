@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_detail -- the full record of one journal event, printed as a ledger.
 *! With -draw- (synonym: teach), a join event is also diagrammed as a row
 *! pairing in the style of -mergemap sql-, built from ITS observed counts.
@@ -18,9 +18,10 @@ program define _mm_detail, rclass
     if "`teach'" != "" local draw "draw"
     _mm_jresolve `jspec'
     local jfile `"`s(jfile)'"'
-    _mm_jload using `"`jfile'"', frame(_mmdet)
+    tempname F
+    _mm_jload using `"`jfile'"', frame(`F')
     local missing = 0
-    frame _mmdet {
+    frame `F' {
         quietly count if seq == "`seq'"
         if r(N) == 0 {
             quietly count
@@ -29,11 +30,11 @@ program define _mm_detail, rclass
         }
     }
     if `missing' {
-        frame drop _mmdet
+        frame drop `F'
         di as err "mergemap detail: no event `seq' in `jfile' (events run 1-`N')"
         exit 111
     }
-    frame _mmdet {
+    frame `F' {
         quietly keep if seq == "`seq'"
         foreach v in dofile line class cmd subtype keys usingfile result   ///
             n_in k_in n_using k_using n_out k_out m1 m2 m3 m4 m5           ///
@@ -44,7 +45,7 @@ program define _mm_detail, rclass
             local `v' = subinstr(subinstr(`v'[1], char(36), "{c S|}", .), char(96), "{c 'g}", .)
         }
     }
-    frame drop _mmdet
+    frame drop `F'
 
     di as txt ""
     di as res "event `seq': `cmd'" cond("`subtype'" == ".", "", " `subtype'") ///

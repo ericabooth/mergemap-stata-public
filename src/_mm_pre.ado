@@ -1,9 +1,9 @@
-*! version 0.2.0  20aug2026  Eric Booth
+*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_pre -- pre-join diagnostics that touch neither the data in memory nor
 *! Stata's sort state.
 *!
 *! The using side's N and k come from "describe using", which never loads the
-*! file.  Its key variables are read into scratch frame _mmuk with a plain
+*! file.  Its key variables are read into a scratch frame with a plain
 *! "use varlist using", which does not sort.  Duplicate counts, coverage, and
 *! the top-k unmatched keys are then computed in Mata by _mm_keys, because
 *! every sorting route to them (duplicates, contract, merge, egen tag) would
@@ -31,7 +31,8 @@ program define _mm_pre
         global MM_R_`g' "."
     }
     global MM_R_TOPK ""
-    capture frame drop _mmuk
+    tempname uk
+    global MM_R_UKF "`uk'"
 
     * ---------- using-side N and k, without loading the file ----------
     if `"`fframe'"' != "" {
@@ -66,21 +67,21 @@ program define _mm_pre
     local ok = 0
     if `"`fframe'"' != "" {
         capture frame `fframe' {
-            frame put `keys', into(_mmuk)
+            frame put `keys', into(`uk')
         }
         if !_rc local ok = 1
     }
     else {
         local inopt ""
         if "`nochecks'" != "" local inopt "in 1"
-        capture frame create _mmuk
-        capture frame _mmuk: use `keys' `inopt' using `"`usingfile'"', clear
+        capture frame create `uk'
+        capture frame `uk': use `keys' `inopt' using `"`usingfile'"', clear
         if !_rc local ok = 1
     }
 
     local ut ""
     if `ok' {
-        frame _mmuk {
+        frame `uk' {
             foreach k of local keys {
                 capture confirm variable `k'
                 if _rc {
@@ -114,5 +115,5 @@ program define _mm_pre
     if "`nochecks'" == "" & `ok' {
         _mm_keys , keys(`"`keys'"')
     }
-    capture frame drop _mmuk
+    capture frame drop `uk'
 end
