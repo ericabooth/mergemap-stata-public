@@ -10,8 +10,12 @@ program define mergemap, rclass
     local rcin = _rc
     local vv = _caller()
     version 16
-    local own "^MM_(R_.*|RW_.*|SRNG[01KVC]|RSM_.*|TFO_.*|LINK_.*|SVP.*|SVW.*|SEQ|TMPF|DEPTH|CD|CDBAD|NSV|INP|PFX|FBLK|JH|STMT|SPLIT)$"
-    local gn : all globals "MM_*"
+    local own "^MM_(R_.*|RW_.*|SRNG[01KVC]|RSM_.*|TFO_.*|LINK_.*|SVP.*|SVW.*|SEQ|TMPF|DEPTH|CD|CDBAD|NSV|INP|PFX|FBLK|JH|STMT|SPLIT)$|^MM[AB][LC][0-9]+$"
+    * the page writer passes one journal row in RH_ globals
+    local own "`own'|^RH_(seq|dofile|linenum|evclass|cmd|subtype|keys|master|usingf|result|[nk]_(in|out|using)|m[1-5]|dup_(master|using)|force|opts|loop_(n|first|last)|severity|keytypes|cover_(master|using)|lifecycle|flags|ACC|PFX|NOCNT|NMACRO|NLIST)$"
+    local gn : all globals "MM*"
+    local gr : all globals "RH_*"
+    local gn `gn' `gr'
     local k = 0
     foreach g of local gn {
         local ++k
@@ -22,7 +26,9 @@ program define mergemap, rclass
     capture noisily version `vv': _mm_main `macval(0)'
     local rc = _rc
     return add
-    local now : all globals "MM_*"
+    local now : all globals "MM*"
+    local gr : all globals "RH_*"
+    local now `now' `gr'
     foreach g of local now {
         if regexm("`g'", "`own'") macro drop `g'
     }
