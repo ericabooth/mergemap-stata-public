@@ -40,7 +40,7 @@ program define _mm_post
     if "`class'" == "join" | "`class'" == "link" {
         global MM_R_NJOIN = $MM_R_NJOIN + 1
     }
-    if `"`flags'"' != "." global MM_R_NFLAG = $MM_R_NFLAG + 1
+    if inlist("`severity'", "warn", "stop") global MM_R_NFLAG = $MM_R_NFLAG + 1
     if "`severity'" == "stop" global MM_R_NSTOP = $MM_R_NSTOP + 1
     if "`severity'" == "warn" global MM_R_NWARN = $MM_R_NWARN + 1
 

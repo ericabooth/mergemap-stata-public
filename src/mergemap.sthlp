@@ -144,7 +144,7 @@ journal, so the usual sequence is {cmd:mergemap build/} and then plain
 {synoptline}
 {synopt :{opt demo}}write a worked example, scan it, and show the output{p_end}
 {synopt :{opt scan}}read do-files without running them {it:(the default)}{p_end}
-{synopt :{opt check}}show only the events that were flagged{p_end}
+{synopt :{opt check}}print only the events that have a note or a warning in the flags column{p_end}
 {synopt :{opt run}}run the do-files and record what actually happened{p_end}
 {synopt :{opt draw}}draw the map: Results window, HTML, PNG/SVG, mermaid, DOT{p_end}
 {synopt :{opt sql}}how each merge form pairs rows, with its name in SQL, R, and Python{p_end}
@@ -227,7 +227,8 @@ take a key ({cmd:append}, {cmd:xpose}).{p_end}
 Stata to proceed through a type mismatch it would otherwise refuse.{p_end}
 
 {phang2}
-{bf:flags} is the short version of anything suspicious. See
+{bf:flags} contains a short note about the event; {bf:!!} marks the suspicious
+ones. See
 {help mergemap##flags:Flags and what to do about them}.{p_end}
 
 {marker modes}{...}
@@ -929,7 +930,7 @@ and {cmd:tests/runmode/sortstate.do}.{p_end}
 {p2col 5 22 26 2: Scalars}{p_end}
 {synopt:{cmd:r(N_events)}}number of events recorded; after {cmd:run}, the counts in {cmd:r()} include every pass of a loop, which the receipt shows once{p_end}
 {synopt:{cmd:r(N_joins)}}number of joins{p_end}
-{synopt:{cmd:r(N_flags)}}number of flagged events{p_end}
+{synopt:{cmd:r(N_flags)}}number of events at severity {bf:warn} or {bf:stop}{p_end}
 {synopt:{cmd:r(N_stop)}}number of events at severity {bf:stop}{p_end}
 {synopt:{cmd:r(N_warn)}}after {cmd:run}: number of events at severity {bf:warn}{p_end}
 {synopt:{cmd:r(n_pages)}}after {cmd:draw, export(png|svg)}: images written, one per page{p_end}

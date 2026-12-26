@@ -288,7 +288,7 @@ Categories a `keep()` dropped appear in parentheses, so the box's arithmetic agr
 |---|---|
 | `mergemap` *dofiles* | **scan**: the default, executes nothing |
 | `mergemap demo` | write a worked example, scan it, show the output |
-| `mergemap check` *dofiles* | print only the flagged events |
+| `mergemap check` *dofiles* | print only the events that have a note or a warning in the flags column |
 | `mergemap run` *dofiles* | execute with instrumentation and record what happened |
 | `mergemap draw` | draw the map: Results window, HTML, PNG/SVG, mermaid, DOT, ER |
 | `mergemap sql` | each merge form as a worked example, with its SQL, dplyr and pandas names |
