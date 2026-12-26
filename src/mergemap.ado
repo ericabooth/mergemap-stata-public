@@ -1,4 +1,4 @@
-*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! mergemap: static scanner for join pipelines in do-files
 *! scans do-files for source/join/link/transform/filter/save/flow events and
 *! writes a tab-separated journal (schema v2, 34 columns; see
@@ -276,7 +276,8 @@ program define _mm_outok
     file read `h' line
     file close `h'
     if substr(`"`macval(line)'"', 1, 10) == "seq" + char(9) + "dofile" exit
-    if `"`macval(line)'"' == "" exit
+    mata: st_local("empty", strofreal(rows(cat(st_local("out"))) == 0))
+    if `empty' exit
     di as err `"mergemap: out() names `out', which exists and is not a mergemap journal"'
     exit 602
 end

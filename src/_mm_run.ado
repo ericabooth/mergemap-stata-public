@@ -1,4 +1,4 @@
-*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_run -- instrumented execution for mergemap.
 *!
 *! Called by mergemap as:
@@ -78,15 +78,18 @@ program define _mm_run_x, rclass
     local vv "$MM_SRNGV"
     * a do-file may cd, so the journal is written by its full path; it may
     * replace an earlier journal, and nothing else
-    mata: st_local("jrn", pathresolve(pwd(), st_local("out")))
+    _mm_isabs `"`out'"'
+    local jrn `"`r(path)'"'
+    mata: st_local("jrn", pathresolve(pwd(), st_local("jrn")))
     capture confirm file `"`jrn'"'
     if !_rc {
         tempname oh
         file open `oh' using `"`jrn'"', read text
         file read `oh' line
         file close `oh'
+        mata: st_local("empty", strofreal(rows(cat(st_local("jrn"))) == 0))
         if substr(`"`macval(line)'"', 1, 10) != "seq" + char(9) + "dofile" & ///
-            `"`macval(line)'"' != "" {
+            `empty' == 0 {
             di as err `"mergemap: out() names `out', which exists and is not a mergemap journal"'
             exit 602
         }
@@ -259,12 +262,24 @@ program define _mm_run_x, rclass
     local tmpd : copy global MM_R_TMP
     forvalues j = 1/`nfile' {
         local exec`j' : copy global MM_R_R`j'
+        local orig`j' : copy global MM_R_A`j'
+        local khsh`j' "${MM_R_K`j'}"
     }
     local i = 0
     while `i' < `top' & `rc' == 0 {
         local ++i
+        * an earlier do-file of the list may have written this one
+        local know ""
+        local this : copy local exec`i'
+        mata: st_local("know", fileexists(st_local("orig`i'")) ? ///
+            strofreal(hash1(cat(st_local("orig`i'"))), "%21.0g") : "")
+        if "`know'" != "`khsh`i''" {
+            di as txt "mergemap run: " as res `"`orig`i''"' as txt ///
+                " changed during the run; it runs unchanged and is not in the journal"
+            local this : copy local orig`i'
+        }
         capture error 0$MM_SRNGC
-        capture noisily version `vv': do `"`exec`i''"'
+        capture noisily version `vv': do `"`this'"'
         local rc = _rc
         global MM_SRNGC ""
     }

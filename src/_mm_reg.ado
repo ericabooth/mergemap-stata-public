@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_reg -- register a do-file in the run-mode file table and give it an
 *! index.  The index is what the "#file:line#" marker carries, so every
 *! wrapper can name its own do-file without a runtime stack that a "clear
@@ -28,7 +28,9 @@ program define _mm_reg
     if `p' local base = substr(`"`base'"', `p' + 1, .)
     capture mkdir `"$MM_R_TMP/`n'"'
     global MM_R_O`n' : copy local path
-    mata: st_global("MM_R_A`n'", pathresolve(pwd(), st_local("path")))
+    _mm_isabs `"`path'"'
+    local full `"`r(path)'"'
+    mata: st_global("MM_R_A`n'", pathresolve(pwd(), st_local("full")))
     global MM_R_B`n' : copy local base
     global MM_R_R`n' `"$MM_R_TMP/`n'/`base'"'
     global MM_R_D`n' = 0

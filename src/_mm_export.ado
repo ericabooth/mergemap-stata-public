@@ -1,4 +1,4 @@
-*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_export -- the journal as a dataset, for your own auditing.  Count and
 *! percentage columns arrive numeric; text columns stay text.  The point is
 *! that the record of your joins is data like any other: keep the flagged
@@ -50,7 +50,7 @@ program define _mm_export, rclass
         if strpos(`"`base'"', ".") == 0 local saving `"`saving'.`format'"'
     }
     * the journal is the input: never write the export over it
-    mata: st_local("own", strofreal(pathresolve(pwd(), st_local("saving")) == pathresolve(pwd(), st_local("jfile"))))
+    mata: st_local("own", strofreal(_mm_abs(st_local("saving")) == _mm_abs(st_local("jfile"))))
     if `own' {
         di as err `"mergemap export: `saving' is the journal; give saving() another name"'
         exit 602
@@ -212,4 +212,32 @@ program define _mm_xsheet
     }
     quietly putexcel save
     putexcel clear
+end
+
+version 16
+mata:
+// a file name as a full path in lower case, with ~ expanded and linked
+// folders resolved, so that two names of one file compare equal
+string scalar _mm_abs(string scalar f)
+{
+    string scalar old, d, b
+
+    old = pwd()
+    pathsplit(f, d, b)
+    if (d != "") {
+        if (d == "~" | substr(d, 1, 2) == "~/" | substr(d, 1, 2) == "~" + char(92)) {
+            if (_chdir("~") == 0) {
+                d = pathjoin(pwd(), "." + substr(d, 2, .))
+                (void) _chdir(old)
+            }
+        }
+        d = pathresolve(old, d)
+        if (_chdir(d) == 0) {
+            d = pwd()
+            (void) _chdir(old)
+        }
+    }
+    else d = old
+    return(strlower(pathresolve(d, b)))
+}
 end

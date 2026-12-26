@@ -1,4 +1,4 @@
-*! _mm_renderhtml.ado 0.5.11 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036
+*! _mm_renderhtml.ado 0.5.12 27dec2026 Eric A. Booth, Sr Researcher, Texas 2036
 *! render a mergemap v2 journal (TSV, 34 columns) as HTML + inline SVG
 * syntax: _mm_renderhtml using journal.tsv, saving(x.html)
 *         [layout(vertical|horizontal) accent(hex) details embed idprefix(name)
@@ -2232,7 +2232,8 @@ program define _rh_dropglobals
         RH_k_using RH_n_out RH_k_out RH_m1 RH_m2 RH_m3 RH_m4 RH_m5 ///
         RH_dup_master RH_dup_using RH_force RH_opts RH_loop_n RH_loop_first ///
         RH_loop_last RH_severity RH_keytypes RH_cover_master RH_cover_using ///
-        RH_lifecycle RH_flags RH_ACC RH_PFX RH_NOCNT
+        RH_lifecycle RH_flags RH_ACC RH_PFX RH_NOCNT ///
+        RH_NMACRO RH_NLIST
     forvalues k = 1/16 {
         capture macro drop MMAL`k' MMAC`k' MMBL`k' MMBC`k'
     }

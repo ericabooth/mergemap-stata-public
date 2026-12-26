@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
+{* *! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036}{...}
 {vieweralsosee "[D] merge" "help merge"}{...}
 {vieweralsosee "[D] append" "help append"}{...}
 {vieweralsosee "[D] joinby" "help joinby"}{...}
@@ -543,7 +543,8 @@ is not compared with the thresholds.{p_end}
 {synopt :{opt page(dofile)}}PNG/SVG as one image per do-file{p_end}
 {synopt :{opt wid:th(#)}}pixel width of the PNG, a whole number from 400 to 8000; default 1600{p_end}
 {synopt :{opt wrap(#)}}label wrap width{p_end}
-{synopt :{opt replace}}overwrite a file named in {opt saving()}; the default {cmd:mergemap_map} images are always overwritten{p_end}
+{synopt :{opt replace}}overwrite a file named in {opt saving()}; the default {cmd:mergemap_map} images are always overwritten, and
+a default HTML, mermaid, or DOT file that exists needs {opt replace}{p_end}
 {synopt :{opt noopen}}write the HTML but do not open the browser{p_end}
 {synoptline}
 {p2colreset}{...}
@@ -553,7 +554,7 @@ An image you name with {opt saving()} is yours: {cmd:export(png)} and
 {cmd:export(svg)} will not write over an existing {it:stub}{cmd:.png} or
 {it:stub}{cmd:.svg} (or any page's file, with one image per do-file) unless
 you add {opt replace}, and stop with r(602) instead, before any page is
-drawn. HTML, mermaid, dot and {cmd:mergemap export} already worked this way.
+drawn. HTML, mermaid, dot and {cmd:mergemap export} work the same way.
 Without {opt saving()} the images go to {cmd:mergemap_map.png} and
 {cmd:mergemap_map.svg}, which are overwritten on every draw so that you can
 redraw as often as you like.{p_end}
@@ -902,7 +903,9 @@ contains the data, so the map draws them as steps on the working data.
 
 {phang2}
 {cmd:mergemap run} rewrites your do-files into temporary copies with instrumented
-command names, keeping your line numbers. It does not alter your files. Lines
+command names, keeping your line numbers. It does not alter your files. If one
+do-file writes another and then runs it, the new file runs as written, and the
+events inside it are not in the journal. Lines
 with {cmd:export}, {cmd:sysuse}, {cmd:webuse}, {cmd:saveold}, {cmd:preserve} or
 {cmd:restore} run unchanged and are not in the journal of a run; a scan lists
 them. If a do-file uses {cmd:#delimit ;}, the scan is best-effort and says so.

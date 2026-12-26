@@ -1,4 +1,4 @@
-*! version 0.5.11  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_rw -- source-to-source rewriter for mergemap run.
 *!
 *! The tokenizer is NOT re-implemented here.  The scanner is called first and
@@ -32,6 +32,11 @@ program define _mm_rw
     local p = max(strrpos(`"`src'"', "/"), strrpos(`"`src'"', char(92)))
     local sdir ""
     if `p' local sdir = substr(`"`src'"', 1, `p')
+
+    * the contents that the copy is made from.  A do-file can write another
+    * one before it runs it, and then the copy no longer stands in for it
+    mata: st_global("MM_R_K`idx'", fileexists(st_global("MM_R_A`idx'")) ? ///
+        strofreal(hash1(cat(st_global("MM_R_A`idx'"))), "%21.0g") : "")
 
     * ---------------- 1. scan the file for (line, command) triples ----------
     tempfile sj

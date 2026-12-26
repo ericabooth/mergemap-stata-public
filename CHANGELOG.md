@@ -1,5 +1,14 @@
 # mergemap changelog
 
+## 0.5.12 (2026-12-27)
+
+- A do-file that another do-file writes or changes during `mergemap run` runs
+  as it is at that moment, and the journal notes that it was not instrumented.
+- `out()` of `mergemap run` accepts a path that starts with `~`.
+- `mergemap export` recognizes the journal it reads under a path that starts
+  with `~`, under another letter case, and through a linked folder.
+- `out()` writes over an earlier journal or an empty file, and no other file.
+
 ## 0.5.11 (2026-12-27)
 
 - `mergemap run` accepts file names in compound double quotes, keeps every
@@ -32,7 +41,7 @@
   through as you wrote them, also behind `quietly`, `capture`, and `noisily`. A
   scan lists these lines, and the journal of a run does not.
 - `mergemap draw` writes over a page you named only with `replace`. The default
-  `mergemap_map.html` is written again on every draw.
+  `mergemap_map.html` is written again when a large map is drawn as a page.
 - The help file and README list the commands that `warn()` and `stop()` grade.
 
 ## 0.5.8 (2026-12-10)

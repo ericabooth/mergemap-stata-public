@@ -1,4 +1,4 @@
-*! version 0.5.10  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.5.12  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! _mm_do -- run-mode wrapper around do/run of a literal file name.  The
 *! rewriter has already produced an instrumented copy of the child do-file
 *! and stamped its index into this call's marker, so the child is run from
@@ -43,13 +43,22 @@ program define _mm_do
         local rw : copy global MM_R_R`kid'
         * after a cd the same name can be another file, or none, so the
         * instrumented copy stands in only for the file it was made from
-        local now `"`tgtd'"'
+        _mm_isabs `"`tgtd'"'
+        local now `"`r(path)'"'
         mata: st_local("now", pathresolve(pwd(), st_local("now") + ///
             (pathsuffix(st_local("now")) == "" ? ".do" : "")))
         local was : copy global MM_R_A`kid'
-        if `"`rw'"' != "" & `"`now'"' == `"`was'"' local exec `"`rw'"'
+        if `"`rw'"' != "" & `"`now'"' == `"`was'"' {
+            * nor does it stand in for a file that was written since then
+            local kold "${MM_R_K`kid'}"
+            local knew ""
+            mata: st_local("knew", fileexists(st_local("now")) ? ///
+                strofreal(hash1(cat(st_local("now"))), "%21.0g") : "")
+            if "`knew'" == "`kold'" local exec `"`rw'"'
+            else local flags "child changed during the run, not instrumented"
+        }
     }
-    if `"`exec'"' == `"`tgt'"' local flags "child not instrumented"
+    if `"`exec'"' == `"`tgt'"' & "`flags'" == "" local flags "child not instrumented"
 
     _mm_post , dofile(`"`dof'"') line(`mml') class(flow) cmd(`cmd')          ///
         master(work) usingfile(`"`tgtd'"') result(work) flags(`"`flags'"')
