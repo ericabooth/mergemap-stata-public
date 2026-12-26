@@ -457,7 +457,7 @@ equivalent.{p_end}
 {dlgtab:What to write}
 
 {synoptset 26 tabbed}{...}
-{synopt :{opt out(filename)}}write the journal here; default {cmd:journal.tsv}; replaces an earlier journal, and stops with r(602) if the file is anything else{p_end}
+{synopt :{opt out(filename)}}write the journal here; default {cmd:journal.tsv}, and {cmd:.tsv} is added to a name without an extension; replaces an earlier journal, and stops with r(602) if the file is anything else{p_end}
 {synopt :{opt noreceipt}}skip the receipt table{p_end}
 {synoptline}
 {p2colreset}{...}

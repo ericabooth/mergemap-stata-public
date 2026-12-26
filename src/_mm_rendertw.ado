@@ -853,7 +853,10 @@ program define _mm_rendertw, sclass
         * 7. the single twoway call for this page
         * --------------------------------------------------------------
         local plots `"(scatteri `= `ymin'' 0 0 `W', msymbol(none))"'
-        local plots `"`plots' (pci `boxsegs', lcolor(black) lwidth(medthin))"'
+        * a page with row filters alone has no thick boxes
+        if `"`boxsegs'"' != "" {
+            local plots `"`plots' (pci `boxsegs', lcolor(black) lwidth(medthin))"'
+        }
         if `"`thinsegs'"' != "" {
             local plots `"`plots' (pci `thinsegs', lcolor(gs6) lwidth(thin))"'
         }

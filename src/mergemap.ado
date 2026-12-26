@@ -67,7 +67,7 @@ program define _mm_main, rclass
             _mm_jcut using `"`jfile'"', `po' quietly
             local show `"`s(jfile)'"'
         }
-        _mm_receipt using `"`show'"', files(`jfile') mode(existing journal) `of'
+        _mm_receipt using `"`show'"', files("`jfile'") mode(existing journal) `of'
         _mm_stats using `"`jfile'"'
         return local files `"`jfile'"'
         return local journal `"`jfile'"'
@@ -118,6 +118,8 @@ program define _mm_main, rclass
         }
         if !`rrc' {
             if `"`out'"' == "" local out "journal.tsv"
+            * Stata would look for a journal without an extension as .csv
+            mata: st_local("out", st_local("out") + (pathsuffix(st_local("out")) == "" ? ".tsv" : ""))
             capture which _mm_run
             if _rc {
                 di as err "mergemap run needs _mm_run.ado, which is not installed."
@@ -207,6 +209,8 @@ program define _mm_main, rclass
         exit 198
     }
     if `"`out'"' == "" local out "journal.tsv"
+    * Stata would look for a journal without an extension as .csv
+    mata: st_local("out", st_local("out") + (pathsuffix(st_local("out")) == "" ? ".tsv" : ""))
     _mm_outok `"`out'"'
 
     * ---- reset scan state ----
@@ -2293,13 +2297,13 @@ program define _mm_receipt
     * Past two files, count them instead; the receipt's own file column says
     * which is which anyway.
     local fshow = subinstr(`"`files'"', char(34), "", .)
-    local nfiles : word count `fshow'
+    local nfiles : word count `files'
     if `nfiles' > 2 {
         local fshow `"`nfiles' do-files"'
     }
     else if `nfiles' == 2 {
-        local a : word 1 of `fshow'
-        local b : word 2 of `fshow'
+        local a : word 1 of `files'
+        local b : word 2 of `files'
         local fshow `"`=substr("`a'", strrpos("`a'", "/") + 1, .)' `=substr("`b'", strrpos("`b'", "/") + 1, .)'"'
     }
     else if `nfiles' == 1 {
