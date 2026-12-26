@@ -83,14 +83,18 @@ string scalar _mm_kclean(string scalar v)
 
 string scalar _mm_klab(string rowvector vars, real scalar row)
 {
-    real scalar   j, idx
+    real scalar   j, idx, x
     string scalar s
     s = ""
     for (j = 1; j <= cols(vars); j++) {
         idx = st_varindex(vars[j])
         if (j > 1) s = s + " "
         if (st_isstrvar(idx)) s = s + _mm_kclean(st_sdata(row, idx))
-        else s = s + strofreal(st_data(row, idx))
+        else {
+            // all digits of a whole number: 5123456789, not 5.12e+09
+            x = st_data(row, idx)
+            s = s + (x < . & x == floor(x) & abs(x) < 1e18 ? strofreal(x, "%21.0f") : strofreal(x))
+        }
     }
     return(s)
 }
