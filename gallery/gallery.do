@@ -26,7 +26,7 @@ wdnavitem GitHub , href(https://github.com/ericabooth/mergemap-stata-public)
 wdnavbarclose
 
 wputh1 What this page shows
-wput mergemap reads a series of Stata do-files and reports every merge, append, joinby, cross, frlink and frget in them, along with the keep and drop statements that change the row count around them. It executes nothing unless you ask it to. This page walks through each thing it produces, on a worked example of three small do-files that read Stata's auto data, trim it, join it, and save a summary. Every section shows the Stata code that made it; click a grey panel to unfold the code and its output.
+wput mergemap reads a series of Stata do-files and reports every merge, append, joinby, cross, frlink and frget in them, along with the keep and drop statements that change the row count around them. It does not run the do-files unless you ask it to. This page shows its output for three small do-files that read Stata's auto data, trim it, join it, and save a summary. Click a grey panel to see the Stata code for that section and its output.
 wput Install and make the worked example yourself with:
 button
 display as text "ssc install mergemap"
@@ -34,7 +34,7 @@ display as text "mergemap demo"
 buttonclose
 
 wputh1 The receipt
-wput Point mergemap at do-files and it prints the receipt: a numbered table with one row per thing it found, in the order the code performs them, each with the file and line to go look at. Nothing is executed; the code is read as text. The same record is also written to a small tab-separated file called the journal, which every later command reads back.
+wput When you give mergemap your do-files, it prints a receipt. This is a numbered table with one row per event, in the order the code runs them, with the file and line of each. The code is read as text and is not run. The same record is also written to a small tab-separated file called the journal, which every later command reads back.
 wd
 mergemap gdemo/01_cars.do gdemo/02_join.do gdemo/03_report.do, out(gallery_scan.tsv)
 wdclose
@@ -66,7 +66,7 @@ wdimg g_map_01_cars.png, caption(Page one of the split: the first do-file's part
 wdimg g_map_02_join.png, caption(Page two: the second do-file, where the joins happen.)
 
 wputh1 The map as text: mermaid and DOT
-wput Mermaid and DOT are plain-text diagram languages: the export is a small text file naming the boxes and arrows, and other software draws it. Mermaid text renders by itself when pasted into GitHub, Quarto, VS Code, or mermaid.live, which makes it the right export when you want the map inside a README or a wiki instead of as an image file. DOT is the same idea in Graphviz's language. The diagram below is the mermaid export of the demo map, drawn live by this page:
+wput Mermaid and DOT are plain-text diagram languages: the export is a small text file naming the boxes and arrows, and other software draws it. Mermaid text renders by itself when pasted into GitHub, Quarto, VS Code, or mermaid.live, so use it when you want the map inside a README or a wiki without an image file. DOT is the equivalent for Graphviz. The diagram below is the mermaid export of the demo map, drawn live by this page:
 button
 mergemap draw gallery_scan.tsv, export(mermaid) saving(g_map) replace
 type g_map_td.mmd
@@ -117,7 +117,7 @@ mergemap detail 18 gallery_run.tsv
 buttonclose
 
 wputh1 What each merge form does
-wput mergemap sql is for the moments when you, a student, or a collaborator from the R or Python side needs to see what a Stata merge form does to rows. It prints a table matching each Stata form to its name in SQL, dplyr, and pandas, and draws any form as a worked example: two toy tables, the command, and the result, with the rule for how many rows come out. The subcommand is named sql because that is where the shared join vocabulary comes from; nothing about it requires SQL, and it never touches your data.
+wput Use mergemap sql when you, a student, or a collaborator who works in R or Python needs to see what a Stata merge form does to rows. It prints a table matching each Stata form to its name in SQL, dplyr, and pandas, and draws any form as a worked example: two toy tables, the command, and the result, with the rule for how many rows come out. The subcommand is named sql because that is where the shared join vocabulary comes from; nothing about it requires SQL, and it never touches your data.
 button
 mergemap sql
 buttonclose
@@ -131,13 +131,13 @@ mergemap detail 18 gallery_run.tsv, draw
 buttonclose
 
 wputh1 When a map is too long
-wput A real build can record thousands of events, and most of them are not joins. The journal and the receipt always keep every event; the drawing is where you choose what to look at. Each option hides one or more kinds of event, the options combine, and draw prints a line saying exactly what it hid. filesonly leaves the joins between named files; an if on the journal's own columns cuts any way the record can be sliced; paths(base) and root() shorten long file paths in the labels.
+wput A real build can record thousands of events, and most of them are not joins. The journal and the receipt always keep every event; in the drawing you choose what to look at. Each option hides one or more kinds of event, you can combine options, and draw prints a line that lists what it hid. filesonly leaves the joins between named files; an if on the journal's own columns cuts any way the record can be sliced; paths(base) and root() shorten long file paths in the labels.
 button
 quietly mergemap draw gallery_run.tsv, filesonly export(html) saving(g_map_files.html) replace noopen
 display as text r(hidden)
 buttonclose
 wdiframe g_map_files.html, height(430px)
-wput The record itself is never cut. Export it whole, as a dataset or as a three-sheet Excel workbook (every event; the joins with their counts; every keep and drop with the rows it removed), sortable and filterable in Excel:
+wput These options change only the drawing, and the journal keeps every event. You can export it as a dataset or as a three-sheet Excel workbook (every event; the joins with their counts; every keep and drop with the rows it removed), sortable and filterable in Excel:
 button
 mergemap export gallery_run.tsv, saving(g_journal.xlsx) replace
 buttonclose
