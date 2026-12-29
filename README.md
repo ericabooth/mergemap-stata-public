@@ -162,7 +162,7 @@ mergemap draw, norowfilters     // keep the column trims, lose keep and drop wit
 mergemap draw, novarfilters     // keep the row filters, lose the column trims
 mergemap draw, notempfiles      // no saves to, uses of, or joins against tempfiles
 mergemap draw, joinsonly        // notransforms + nofilters
-mergemap draw, filesonly        // joinsonly + notempfiles: joins between named files
+mergemap draw, filesonly        // joinsonly + notempfiles
 mergemap draw if strpos(dofile, "build") & line < 400     // one page of a long pipeline
 mergemap draw if class == "join" & n_out < n_in           // only the joins that lost rows
 ```
@@ -194,7 +194,7 @@ Count columns are stored as numbers, so you can sort and filter them in Excel. T
 
 ### Mermaid maps on GitHub
 
-`export(mermaid)` writes a flowchart that GitHub can display on a page like this one. The block below is the output of `mergemap draw, export(mermaid) joinsonly`, with its header and style lines trimmed. `joinsonly` leaves out the reshaping and filtering steps, so only the joins are drawn. GitHub adds pan and zoom controls, so you can still read a dense map.
+`export(mermaid)` writes a flowchart that GitHub can display on a page like this one. The block below is the output of `mergemap draw, export(mermaid) joinsonly`, with some header and style lines trimmed. `joinsonly` leaves out the reshaping and filtering steps. GitHub adds pan and zoom controls, so you can still read a dense map.
 
 ```mermaid
 flowchart TD
@@ -331,7 +331,7 @@ These options change the drawing:
 - `width(#)` sets the PNG's width in pixels (400 to 8000, default 1600).
 - `noopen` writes the HTML without opening a browser.
 
-`notransforms`, `nofilters`, `norowfilters`, `novarfilters` and `notempfiles` each hide one kind of event. `joinsonly` is the first two together, and `filesonly` also hides the tempfiles, which leaves the joins between named files. An `if` on the journal's columns (`mergemap draw if line < 400`) hides the events for which the condition is false. All of these cut a temporary copy of the journal before it is drawn and never change the journal itself, so they work in all the export formats. `draw` prints what it hid.
+`notransforms`, `nofilters`, `norowfilters`, `novarfilters` and `notempfiles` each hide one kind of event. `joinsonly` is the first two together, and `filesonly` also hides the tempfiles, which leaves the reads, joins, and saves of files on disk. An `if` on the journal's columns (`mergemap draw if line < 400`) hides the events for which the condition is false. All of these cut a temporary copy of the journal before it is drawn and never change the journal itself, so they work in all the export formats. `draw` prints what it hid.
 
 `paths(base|parent|#)` and `root(folder)` shorten file paths in the map, the receipt, the list and the export.
 
